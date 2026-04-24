@@ -1,24 +1,48 @@
-/* src/components/SwipeCard.css */
-.card-stack {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  max-width: 400px;
-  min-height: 600px;
-  /* Додай це: */
-  margin: 0 auto;
-  z-index: 1; 
+/* LIKE / NOPE overlay */
+.card-overlay-like,
+.card-overlay-nope {
+  position: absolute;
+  top: 36px;
+  font-size: 1.6rem;
+  font-weight: 900;
+  letter-spacing: 2px;
+  padding: 8px 18px;
+  border-radius: 10px;
+  pointer-events: none;
+  z-index: 10;
+  opacity: 0;
+}
+
+.card-overlay-like {
+  left: 24px;
+  color: #10b981;
+  border: 3px solid #10b981;
+  transform: rotate(-10deg);
+}
+
+.card-overlay-nope {
+  right: 24px;
+  color: #ef4444;
+  border: 3px solid #ef4444;
+  transform: rotate(10deg);
 }
 
 .card-container {
-  position: relative; /* Картка має бути абсолютною всередині стеку */
+  position: relative;
   width: 100%;
   max-width: 380px;
   cursor: grab;
-  touch-action: none; /* Критично для мобільних пристроїв, щоб не скролило сторінку замість свайпу */
+  touch-action: none;
   z-index: 2;
+}
+
+.swipe-card {
+  width: 100%;
+  height: 550px;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+  position: relative;
 }
 
 .card-image {
@@ -28,46 +52,112 @@
   pointer-events: none;
 }
 
-.card-info {
-  position: absolute;
-  bottom: 0;
-  width: 100%;
-  padding: 24px;
-  background: linear-gradient(to top, rgba(0,0,0,0.9), transparent);
-  color: white;
+/* Мобільний overlay — ховаємо на десктопі */
+.card-mobile-info {
+  display: none;
 }
 
-.card-name {
-  font-size: 24px;
-  font-weight: bold;
-  margin: 0;
-}
+@media (max-width: 1099px) {
+  .card-mobile-info {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 16px;
+    background: linear-gradient(to top, rgba(10,15,30,0.95) 0%, rgba(10,15,30,0.7) 70%, transparent 100%);
+    border-radius: 0 0 24px 24px;
+    z-index: 5;
+  }
 
-.card-bio {
-  font-size: 14px;
-  opacity: 0.8;
-  margin-top: 4px;
-}
+  .card-mobile-header {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
 
-.card-tags {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
+  .card-mobile-name {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: white;
+    margin: 0;
+  }
 
-.tag {
-  font-size: 10px;
-  background-color: #4f46e5; /* indigo-600 */
-  padding: 4px 8px;
-  border-radius: 6px;
-  text-transform: uppercase;
-}
+  .card-mobile-bio {
+    font-size: 0.78rem;
+    color: rgba(255,255,255,0.75);
+    margin: 0;
+  }
 
-.swipe-card {
-  width: 100%;
-  height: 550px; /* Задай чітку висоту, щоб вона не схлопувалася */
-  border-radius: 24px;
-  overflow: hidden;
-  box-shadow: 0 20px 40px rgba(0,0,0,0.4);
-  position: relative;
+  .card-mobile-tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .card-mobile-tag {
+    background: rgba(99,102,241,0.35);
+    color: #a5b4fc;
+    font-size: 0.7rem;
+    padding: 3px 10px;
+    border-radius: 20px;
+    border: 1px solid rgba(99,102,241,0.4);
+  }
+
+  .card-mobile-lifestyle {
+    display: flex;
+    gap: 10px;
+    font-size: 1rem;
+  }
+
+  .card-mobile-compat {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .card-compat-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.7rem;
+    color: rgba(255,255,255,0.7);
+  }
+
+  .card-compat-row span:first-child {
+    width: 70px;
+    flex-shrink: 0;
+  }
+
+  .card-compat-row span:last-child {
+    width: 28px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .card-compat-bar {
+    flex: 1;
+    height: 4px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .card-compat-bar div {
+    height: 100%;
+    background: linear-gradient(90deg, #6366f1, #a78bfa);
+    border-radius: 4px;
+  }
+
+  /* Ховаємо десктопний card-info на мобільному */
+  .card-info {
+    display: none;
+  }
+}
+/* ── LIGHT THEME ── */
+body.light .swipe-card-info {
+  background: linear-gradient(to top, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.6) 60%, transparent 100%);
+  color: var(--text-primary);
 }

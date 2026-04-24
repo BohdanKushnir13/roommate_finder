@@ -6,12 +6,23 @@ export interface UserProfile {
   age: number;
   avatarUrl: string;
   districts: District[];
-  budget: {
-    min: number;
-    max: number;
-  };
+  budget: { min: number; max: number; };
   dealbreakers: string[];
   hasPet: boolean;
   bio: string;
-  compatibilityScore?: number; // Розраховується алгоритмом
+  compatibilityScore?: number;
+  liked?: boolean; // чи лайкнув нас
+}
+
+export interface ChatMessage {
+  id: string;
+  senderId: string; // 'me' або id юзера
+  text: string;
+  timestamp: Date;
+}
+
+export interface ChatThread {
+  userId: string;
+  messages: ChatMessage[];
+  lastSeen: Date;
 }

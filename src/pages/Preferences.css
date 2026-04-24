@@ -8,7 +8,7 @@
 }
 
 .card {
-  background: #0f172a; /* Глибокий темно-синій */
+  background: var(--bg-base); /* Глибокий темно-синій */
   padding: 40px;
   border-radius: 32px;
   width: 100%;
@@ -32,7 +32,7 @@
   display: block;
   font-size: 0.75rem;
   font-weight: 700;
-  color: #64748b;
+  color: var(--text-muted);
   margin-bottom: 12px;
   text-transform: uppercase;
   letter-spacing: 1px;
@@ -56,12 +56,12 @@
   color: white;
 }
 
-.chipAdd { background: #1e293b; color: #94a3b8; cursor: pointer; }
+.chipAdd { background: var(--bg-surface); color: var(--text-secondary); cursor: pointer; }
 .chipBlue { background: #6366f1; }
 .chipRed { background: #ef4444; }
 
 .budgetBox, .toggleBox {
-  background: #1e293b;
+  background: var(--bg-surface);
   padding: 20px;
   border-radius: 20px;
   margin-top: 10px;
@@ -72,7 +72,7 @@
   justify-content: space-between;
   margin-bottom: 15px;
   font-size: 0.9rem;
-  color: #e2e8f0;
+  color: var(--text-primary);
 }
 
 .blueText { color: #818cf8; font-weight: 700; }
@@ -82,7 +82,7 @@
 .sliderTrack {
   position: relative;
   height: 4px;
-  background: #334155;
+  background: var(--bg-elevated);
   border-radius: 2px;
   margin: 10px 5px;
 }
@@ -117,7 +117,7 @@
   position: absolute;
   cursor: pointer;
   top: 0; left: 0; right: 0; bottom: 0;
-  background-color: #334155;
+  background-color: var(--bg-elevated);
   transition: .4s;
   border-radius: 34px;
 }
@@ -127,7 +127,7 @@
   content: "";
   height: 16px; width: 16px;
   left: 3px; bottom: 3px;
-  background-color: #94a3b8;
+  background-color: var(--text-secondary);
   transition: .4s;
   border-radius: 50%;
 }
@@ -160,7 +160,7 @@ input:checked + .toggle:before { transform: translateX(22px); background-color: 
 }
 
 .card {
-  background: #0f172a;
+  background: var(--bg-base);
   padding: 40px;
   border-radius: 32px;
   width: 100%;
@@ -194,7 +194,7 @@ input:checked + .toggle:before { transform: translateX(22px); background-color: 
 }
 
 .closeIcon:hover {
-  color: #ffcccc;
+  color: var(--text-secondary);
 }
 
 /* ... решта стилів для chip, sliderTrack, switch залишається без змін ... *//* ===== WRAPPER ===== */
@@ -209,7 +209,7 @@ input:checked + .toggle:before { transform: translateX(22px); background-color: 
 
 /* ===== ЛІВА КАРТКА ===== */
 .pref-card {
-  background: #0f172a;
+  background: var(--bg-base);
   padding: 40px;
   border-radius: 32px;
   width: 100%;
@@ -236,7 +236,7 @@ input:checked + .toggle:before { transform: translateX(22px); background-color: 
     gap: 0;
     background: rgba(30, 41, 59, 0.75);
     backdrop-filter: blur(14px);
-    border: 1px solid rgba(255,255,255,0.08);
+    border: 1px solid var(--border-subtle);
     border-radius: 24px;
     padding: 28px 24px;
     width: 340px;
@@ -269,13 +269,13 @@ input:checked + .toggle:before { transform: translateX(22px); background-color: 
 .pref-panel-title {
   font-size: 1rem;
   font-weight: 700;
-  color: #f8fafc;
+  color: var(--text-primary);
   margin: 0 0 4px;
 }
 
 .pref-panel-sub {
   font-size: 0.78rem;
-  color: #64748b;
+  color: var(--text-muted);
   line-height: 1.4;
 }
 
@@ -287,7 +287,7 @@ input:checked + .toggle:before { transform: translateX(22px); background-color: 
 }
 
 .compat-item {
-  border-top: 1px solid rgba(255,255,255,0.06);
+  border-top: 1px solid var(--border-subtle);
   padding: 14px 0;
 }
 
@@ -301,7 +301,7 @@ input:checked + .toggle:before { transform: translateX(22px); background-color: 
 .compat-item-label {
   font-size: 0.82rem;
   font-weight: 600;
-  color: #cbd5e1;
+  color: var(--text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.8px;
 }
@@ -320,7 +320,7 @@ input:checked + .toggle:before { transform: translateX(22px); background-color: 
 .compat-val-left,
 .compat-val-right {
   font-size: 0.7rem;
-  color: #475569;
+  color: var(--text-faint);
   width: 20px;
   text-align: center;
   flex-shrink: 0;
@@ -338,7 +338,7 @@ input:checked + .toggle:before { transform: translateX(22px); background-color: 
   position: absolute;
   left: 0; right: 0;
   height: 5px;
-  background: rgba(255,255,255,0.08);
+  background: var(--bg-hover);
   border-radius: 10px;
   overflow: hidden;
   pointer-events: none;
@@ -369,7 +369,7 @@ input:checked + .toggle:before { transform: translateX(22px); background-color: 
   height: 18px;
   border-radius: 50%;
   background: var(--thumb-color, #6366f1);
-  border: 2px solid #0f172a;
+  border: 2px solid var(--thumb-border);
   box-shadow: 0 0 6px rgba(0,0,0,0.4);
   cursor: pointer;
   transition: transform 0.15s;
@@ -384,7 +384,7 @@ input:checked + .toggle:before { transform: translateX(22px); background-color: 
   height: 18px;
   border-radius: 50%;
   background: var(--thumb-color, #6366f1);
-  border: 2px solid #0f172a;
+  border: 2px solid var(--thumb-border);
   cursor: pointer;
 }
 
@@ -415,7 +415,7 @@ input:checked + .toggle:before { transform: translateX(22px); background-color: 
 
 /* ===== ЗАГАЛЬНА ПАНЕЛЬ ===== */
 .pref-total {
-  border-top: 1px solid rgba(255,255,255,0.08);
+  border-top: 1px solid var(--border-subtle);
   padding-top: 18px;
   margin-top: 8px;
 }
@@ -425,7 +425,7 @@ input:checked + .toggle:before { transform: translateX(22px); background-color: 
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 1px;
-  color: #475569;
+  color: var(--text-faint);
   margin-bottom: 10px;
 }
 
@@ -439,7 +439,7 @@ input:checked + .toggle:before { transform: translateX(22px); background-color: 
 .pref-total-bar {
   flex: 1;
   height: 8px;
-  background: rgba(255,255,255,0.07);
+  background: var(--bg-hover);
   border-radius: 10px;
   overflow: hidden;
 }
@@ -461,7 +461,7 @@ input:checked + .toggle:before { transform: translateX(22px); background-color: 
 
 .pref-total-hint {
   font-size: 0.72rem;
-  color: #475569;
+  color: var(--text-faint);
   line-height: 1.5;
 }
 
@@ -472,7 +472,7 @@ input:checked + .toggle:before { transform: translateX(22px); background-color: 
   display: block;
   font-size: 0.75rem;
   font-weight: 700;
-  color: #64748b;
+  color: var(--text-muted);
   margin-bottom: 12px;
   text-transform: uppercase;
   letter-spacing: 1px;
@@ -492,12 +492,12 @@ input:checked + .toggle:before { transform: translateX(22px); background-color: 
   color: white;
 }
 
-.chipAdd { background: #1e293b; color: #94a3b8; cursor: pointer; }
+.chipAdd { background: var(--bg-surface); color: var(--text-secondary); cursor: pointer; }
 .chipBlue { background: #6366f1; }
 .chipRed  { background: #ef4444; }
 
 .budgetBox, .toggleBox {
-  background: #1e293b;
+  background: var(--bg-surface);
   padding: 20px;
   border-radius: 20px;
   margin-top: 10px;
@@ -508,7 +508,7 @@ input:checked + .toggle:before { transform: translateX(22px); background-color: 
   justify-content: space-between;
   margin-bottom: 15px;
   font-size: 0.9rem;
-  color: #e2e8f0;
+  color: var(--text-primary);
 }
 
 .blueText  { color: #818cf8; font-weight: 700; }
@@ -517,7 +517,7 @@ input:checked + .toggle:before { transform: translateX(22px); background-color: 
 .sliderTrack {
   position: relative;
   height: 4px;
-  background: #334155;
+  background: var(--bg-elevated);
   border-radius: 2px;
   margin: 10px 5px;
 }
@@ -551,7 +551,7 @@ input:checked + .toggle:before { transform: translateX(22px); background-color: 
   position: absolute;
   cursor: pointer;
   top: 0; left: 0; right: 0; bottom: 0;
-  background-color: #334155;
+  background-color: var(--bg-elevated);
   transition: .4s;
   border-radius: 34px;
 }
@@ -561,7 +561,7 @@ input:checked + .toggle:before { transform: translateX(22px); background-color: 
   content: "";
   height: 16px; width: 16px;
   left: 3px; bottom: 3px;
-  background-color: #94a3b8;
+  background-color: var(--text-secondary);
   transition: .4s;
   border-radius: 50%;
 }
@@ -585,4 +585,170 @@ input:checked + .toggle:before { transform: translateX(22px); background-color: 
 .saveBtn:hover { background: #4338ca; }
 
 .closeIcon { cursor: pointer; margin-left: 5px; font-weight: bold; }
-.closeIcon:hover { color: #ffcccc; }
+.closeIcon:hover { color: var(--text-secondary); }
+
+/* ТРИШАРОВА РОЗКЛАДКА */
+.pref-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 24px;
+  padding: 32px 20px;
+  width: 100%;
+}
+
+.pref-card,
+.pref-panel,
+.pref-map-wrap {
+  flex: 1;
+  min-width: 0;
+  max-width: 420px;
+}
+
+.pref-map-wrap {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  .pref-map-wrap {
+    display: flex;
+    flex-direction: column;
+    min-height: 600px;
+  }
+
+  .pref-panel {
+    display: flex !important;
+    position: static !important;
+    width: auto !important;
+    max-width: 420px;
+  }
+}
+
+/* Перемикач режиму мапи */
+.map-mode-toggle {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  background: var(--bg-surface);
+  padding: 6px;
+  border-radius: 14px;
+}
+
+.mode-btn {
+  flex: 1;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text-muted);
+  transition: all 0.2s;
+}
+
+.mode-btn.active {
+  background: #4f46e5;
+  color: white;
+  box-shadow: 0 2px 8px rgba(79,70,229,0.4);
+}
+/* ── LIGHT THEME ── */
+body.light .card,
+body.light .pref-card {
+  background: #ffffff;
+  box-shadow: 0 4px 24px rgba(20, 184, 166, 0.1);
+  border: 1px solid rgba(20, 184, 166, 0.15);
+}
+body.light .card h1 { color: var(--text-primary); }
+body.light .budgetBox,
+body.light .toggleBox {
+  background: rgba(20, 184, 166, 0.06);
+  border: 1px solid rgba(20, 184, 166, 0.12);
+}
+body.light .chipAdd {
+  background: rgba(20, 184, 166, 0.08);
+  color: #0d9488;
+  border: 1px dashed rgba(20, 184, 166, 0.4);
+}
+body.light .chipAdd:hover {
+  background: rgba(20, 184, 166, 0.14);
+}
+body.light .chipBlue {
+  background: linear-gradient(135deg, #14b8a6, #0d9488);
+  box-shadow: 0 2px 8px rgba(20, 184, 166, 0.3);
+}
+body.light .sliderTrack { background: rgba(20, 184, 166, 0.15); }
+body.light .sliderProgress { background: linear-gradient(90deg, #14b8a6, #0d9488); }
+body.light .sliderHandle {
+  background: white;
+  box-shadow: 0 0 0 2px #14b8a6;
+}
+body.light .blueText { color: #0d9488; }
+body.light .label { color: #64748b; }
+body.light .saveBtn {
+  background: linear-gradient(135deg, #14b8a6, #0d9488);
+  box-shadow: 0 4px 14px rgba(20, 184, 166, 0.35);
+}
+body.light .saveBtn:hover {
+  background: linear-gradient(135deg, #0d9488, #0f766e);
+  box-shadow: 0 6px 18px rgba(20, 184, 166, 0.45);
+}
+body.light .map-mode-toggle {
+  background: rgba(20, 184, 166, 0.08);
+  border: 1px solid rgba(20, 184, 166, 0.2);
+}
+body.light .mode-btn { color: #64748b; }
+body.light .mode-btn.active {
+  background: linear-gradient(135deg, #14b8a6, #0d9488);
+  color: white;
+  box-shadow: 0 2px 8px rgba(20, 184, 166, 0.35);
+}
+body.light .pref-panel {
+  background: #ffffff;
+  border-color: rgba(20, 184, 166, 0.15);
+  box-shadow: 0 4px 24px rgba(20, 184, 166, 0.08);
+}
+body.light .toggle {
+  background-color: rgba(20, 184, 166, 0.15);
+}
+body.light input:checked + .toggle { background-color: #14b8a6; }
+/* ── LIGHT THEME: Compatibility sliders ── */
+body.light .pref-panel {
+  background: #ffffff;
+  border: 1px solid rgba(20, 184, 166, 0.15);
+  box-shadow: 0 4px 24px rgba(20, 184, 166, 0.08);
+}
+body.light .compat-item {
+  border-top-color: rgba(20, 184, 166, 0.12);
+}
+body.light .compat-item-label {
+  color: #475569;
+}
+body.light .compat-track {
+  background: rgba(20, 184, 166, 0.12);
+}
+body.light .compat-range::-webkit-slider-thumb {
+  background: #14b8a6;
+  border-color: white;
+  box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.3);
+}
+body.light .compat-range::-moz-range-thumb {
+  background: #14b8a6;
+  border-color: white;
+}
+body.light .compat-val-left,
+body.light .compat-val-right {
+  color: #94a3b8;
+}
+body.light .pref-total {
+  border-top-color: rgba(20, 184, 166, 0.15);
+}
+body.light .pref-panel-header {
+  border-bottom: 1px solid rgba(20, 184, 166, 0.1);
+}
+body.light .pref-panel-icon {
+  background: rgba(20, 184, 166, 0.12);
+}
+body.light .compat-number {
+  color: #0d9488;
+}

@@ -1,0 +1,155 @@
+.district-container {
+  position: relative;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.pref-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.chip-group {
+  display: flex !important; /* Примусово вмикаємо Flexbox */
+  flex-wrap: wrap;           /* Дозволяємо перенос на новий рядок */
+  gap: 10px;                 /* Відступ між чіпами */
+  justify-content: flex-start; /* Вирівнювання по лівому краю */
+  width: 100%;               /* Розтягуємо на всю ширину секції */
+  margin-top: 10px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 16px;
+  border-radius: 20px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;       /* Забороняємо тексту всередині розриватися */
+  width: auto;               /* Ширина тільки по контенту */
+  background: #6366f1;
+  color: white;
+  border: none;
+}
+
+.add-btn {
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  border: 1px dashed var(--border-color) !important;
+}
+
+.active-btn {
+  background: var(--bg-elevated);
+  color: white;
+}
+
+.selected-chip {
+  background: #6366f1;
+  color: white;
+}
+
+.remove-icon {
+  cursor: pointer;
+  margin-left: 4px;
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.remove-icon:hover { opacity: 1; }
+
+/* Випадаюче меню */
+.district-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--bg-surface);
+  border-radius: 16px;
+  margin-top: 12px;
+  padding: 8px;
+  z-index: 100;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
+  display: grid;
+  grid-template-columns: 1fr 1fr; /* Дві колонки для десктопа */
+  gap: 4px;
+}
+
+.dropdown-item {
+  padding: 12px 16px;
+  border-radius: 10px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.dropdown-item:hover {
+  background: var(--bg-elevated);
+  color: white;
+}
+
+.dropdown-item.is-selected {
+  background: rgba(99, 102, 241, 0.1);
+  color: #818cf8;
+  font-weight: 700;
+}
+
+.check-mark {
+  color: #6366f1;
+}
+
+/* Адаптація для мобілок */
+@media (max-width: 600px) {
+  .district-dropdown {
+    grid-template-columns: 1fr; /* Одна колонка на телефонах */
+  }
+}
+/* ── LIGHT THEME ── */
+body.light .chip {
+  background: linear-gradient(135deg, #14b8a6, #0d9488);
+  box-shadow: 0 2px 8px rgba(20, 184, 166, 0.3);
+}
+body.light .selected-chip {
+  background: linear-gradient(135deg, #14b8a6, #0d9488);
+}
+body.light .add-btn {
+  background: rgba(20, 184, 166, 0.06);
+  color: #0d9488;
+  border: 1px dashed rgba(20, 184, 166, 0.4) !important;
+}
+body.light .add-btn:hover {
+  background: rgba(20, 184, 166, 0.12);
+}
+body.light .active-btn {
+  background: rgba(20, 184, 166, 0.1);
+  color: #0d9488;
+}
+body.light .district-dropdown {
+  background: #ffffff;
+  border: 1px solid rgba(20, 184, 166, 0.15);
+  box-shadow: 0 8px 24px rgba(20, 184, 166, 0.12);
+}
+body.light .dropdown-item {
+  color: #475569;
+}
+body.light .dropdown-item:hover {
+  background: rgba(20, 184, 166, 0.08);
+  color: #0d9488;
+}
+body.light .dropdown-item.is-selected {
+  background: rgba(20, 184, 166, 0.1);
+  color: #0d9488;
+}
+body.light .check-mark {
+  color: #14b8a6;
+}
+body.light .pref-label {
+  color: #64748b;
+}

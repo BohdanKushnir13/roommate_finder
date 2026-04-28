@@ -1,0 +1,88 @@
+.db-container {
+  position: relative;
+  width: 100%;
+}
+
+.db-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #ef4444; /* Той самий червоний для заголовка */
+  margin-bottom: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.db-chip-group {
+  display: flex;
+  flex-wrap: wrap; /* Дозволяє чіпам ставати в ряди */
+  gap: 10px;
+  width: 100%;
+}
+
+.db-chip {
+  padding: 10px 18px;
+  border-radius: 100px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  color: white;
+  white-space: nowrap;
+}
+
+.db-add-btn {
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  border: 1px dashed var(--border-color) !important;
+}
+
+.db-add-btn.active { background: var(--bg-elevated); color: white; }
+
+/* ПОВЕРТАЄМО ЧЕРВОНИЙ */
+.db-red-chip {
+  background: #ef4444;
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+}
+
+.db-remove-icon {
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.2);
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 0.7rem;
+}
+
+/* Dropdown */
+.db-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  background: var(--bg-surface);
+  border-radius: 12px;
+  margin-top: 10px;
+  padding: 8px;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.db-dropdown-item {
+  padding: 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.db-dropdown-item:hover { background: var(--bg-elevated); color: white; }
+.db-dropdown-item.selected { color: #ef4444; font-weight: 700; }

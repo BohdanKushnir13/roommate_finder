@@ -1,0 +1,235 @@
+import { supabase } from '../lib/supabaseClient';
+import { ChatThread, UserProfile } from '../data/types';
+
+export interface MyProfileData {
+  name: string;
+  age: number;
+  bio: string;
+  avatarUrl: string;
+}
+
+export interface AppData {
+  currentAuthUserId: string | null;
+  isLoggedIn: boolean;
+  myProfileData: MyProfileData;
+  users: UserProfile[];
+  allUsers: UserProfile[];
+  chats: ChatThread[];
+  matches: string[];
+  chatIdsByUser: Record<string, string>;
+}
+
+const defaultProfile: MyProfileData = {
+  name: 'User',
+  age: 19,
+  bio: '',
+  avatarUrl: '/img/Bohdan.png',
+};
+
+const mapProfileToUser = (profile: any): UserProfile => ({
+  id: profile.id,
+  name: profile.name ?? 'New User',
+  age: profile.age ?? 18,
+  avatarUrl: profile.avatar_url || '/img/Bohdan.png',
+  districts: (profile.profile_districts?.map((d: any) => d.district) ?? [
+    'Frankivsky',
+  ]) as any,
+  budget: {
+    min: profile.budget_min ?? 5000,
+    max: profile.budget_max ?? 15000,
+  },
+  dealbreakers:
+    profile.profile_dealbreakers?.map((d: any) => d.dealbreaker) ?? [],
+  hasPet: profile.has_pet ?? false,
+  bio: profile.bio ?? 'Профіль користувача RoomMate.',
+});
+
+const loadMatchesAndChats = async (myId: string) => {
+  const { data: matchRows, error: matchError } = await supabase
+    .from('matches')
+    .select('*')
+    .or(`user1_id.eq.${myId},user2_id.eq.${myId}`);
+
+  if (matchError) throw matchError;
+
+  const safeMatches = matchRows ?? [];
+
+  const matchedUserIds = safeMatches.map((m: any) =>
+    m.user1_id === myId ? m.user2_id : m.user1_id
+  );
+
+  if (safeMatches.length === 0) {
+    return {
+      matches: matchedUserIds,
+      chats: [],
+      chatIdsByUser: {},
+    };
+  }
+
+  const matchIds = safeMatches.map((m: any) => m.id);
+
+  const { data: chatRows, error: chatError } = await supabase
+    .from('chats')
+    .select('*')
+    .in('match_id', matchIds);
+
+  if (chatError) throw chatError;
+
+  const safeChats = chatRows ?? [];
+  const chatIdsByUser: Record<string, string> = {};
+  const threads: ChatThread[] = [];
+
+  for (const chat of safeChats) {
+    const match = safeMatches.find((m: any) => m.id === chat.match_id);
+    if (!match) continue;
+
+    const otherUserId =
+      match.user1_id === myId ? match.user2_id : match.user1_id;
+
+    chatIdsByUser[otherUserId] = chat.id;
+
+    const { data: messageRows, error: messageError } = await supabase
+      .from('messages')
+      .select('*')
+      .eq('chat_id', chat.id)
+      .order('created_at', { ascending: true });
+
+    if (messageError) throw messageError;
+
+    threads.push({
+      userId: otherUserId,
+      lastSeen: new Date(),
+      messages: (messageRows ?? []).map((msg: any) => ({
+        id: msg.id,
+        senderId: msg.sender_id === myId ? 'me' : otherUserId,
+        text: msg.text,
+        timestamp: new Date(msg.created_at),
+      })),
+    });
+  }
+
+  return {
+    matches: matchedUserIds,
+    chats: threads,
+    chatIdsByUser,
+  };
+};
+
+export const appService = {
+  async loadAppData(): Promise<AppData> {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return {
+        currentAuthUserId: null,
+        isLoggedIn: false,
+        myProfileData: defaultProfile,
+        users: [],
+        allUsers: [],
+        chats: [],
+        matches: [],
+        chatIdsByUser: {},
+      };
+    }
+
+    const { data: myProfile } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', user.id)
+      .single();
+
+    const myProfileData: MyProfileData = myProfile
+      ? {
+          name: myProfile.name ?? 'User',
+          age: myProfile.age ?? 19,
+          bio: myProfile.bio ?? '',
+          avatarUrl: myProfile.avatar_url || '/img/Bohdan.png',
+        }
+      : defaultProfile;
+
+    const { data: profiles, error: usersError } = await supabase
+      .from('profiles')
+      .select(`
+        *,
+        profile_districts(district),
+        profile_dealbreakers(dealbreaker)
+      `)
+      .neq('id', user.id);
+
+    if (usersError) throw usersError;
+
+    const { data: myLikes } = await supabase
+      .from('likes')
+      .select('liked_id')
+      .eq('liker_id', user.id);
+
+    const likedIds = new Set((myLikes ?? []).map((l: any) => l.liked_id));
+    const mappedUsers = (profiles ?? []).map(mapProfileToUser);
+
+    const matchData = await loadMatchesAndChats(user.id);
+
+    return {
+      currentAuthUserId: user.id,
+      isLoggedIn: true,
+      myProfileData,
+      allUsers: mappedUsers,
+      users: mappedUsers.filter((u) => !likedIds.has(u.id)),
+      chats: matchData.chats,
+      matches: matchData.matches,
+      chatIdsByUser: matchData.chatIdsByUser,
+    };
+  },
+
+  async signOut() {
+    await supabase.auth.signOut();
+  },
+
+  async likeUser(likerId: string, likedId: string) {
+    const { error } = await supabase.from('likes').insert({
+      liker_id: likerId,
+      liked_id: likedId,
+    });
+
+    if (error) throw error;
+  },
+
+  async sendMessage(chatId: string, senderId: string, text: string) {
+    const { error } = await supabase.from('messages').insert({
+      chat_id: chatId,
+      sender_id: senderId,
+      text,
+    });
+
+    if (error) throw error;
+  },
+
+  async updateBasicProfile(userId: string, profileData: MyProfileData) {
+    const { error } = await supabase
+      .from('profiles')
+      .update({
+        name: profileData.name,
+        age: profileData.age,
+        bio: profileData.bio,
+        avatar_url: profileData.avatarUrl,
+      })
+      .eq('id', userId);
+
+    if (error) throw error;
+  },
+
+  onAuthStateChange(callback: () => void, onLogout: () => void) {
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        if (session?.user) {
+          callback();
+        } else {
+          onLogout();
+        }
+      }
+    );
+
+    return listener.subscription;
+  },
+};

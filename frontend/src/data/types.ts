@@ -1,16 +1,39 @@
-export type District = 'Frankivsky' | 'Sykhiv' | 'Lychakivsky' | 'Halychyna' | 'Shevchenkivsky' | 'Zaliznychnyi';
+export type District =
+  | 'Frankivsky'
+  | 'Sykhiv'
+  | 'Lychakivsky'
+  | 'Halychyna'
+  | 'Shevchenkivsky'
+  | 'Zaliznychnyi';
+
+export interface CompatibilitySettings {
+  schedule?: number;
+  cleanliness?: number;
+  noise?: number;
+  social?: number;
+}
 
 export interface UserProfile {
   id: string;
   name: string;
   age: number;
   avatarUrl: string;
+
   districts: District[];
-  budget: { min: number; max: number; };
+
+  budget: {
+    min: number;
+    max: number;
+  };
+
   dealbreakers: string[];
   hasPet: boolean;
   bio: string;
+
   compatibilityScore?: number;
+
+  compatibility?: CompatibilitySettings;
+
   liked?: boolean; // чи лайкнув нас
 }
 

@@ -71,10 +71,14 @@ const ChatView: React.FC<Props> = ({ threads, users, swipeUsers, onSwipe, onSend
                 <div className="thread-info">
                   <div className="thread-top">
                     <span className="thread-name">{user.name}</span>
-                    <span className="thread-time">{formatTime(last.timestamp)}</span>
+                    <span className="thread-time">{last ? formatTime(last.timestamp) : 'Новий'}</span>
                   </div>
                   <p className="thread-last">
-                    {last.senderId === 'me' ? 'Ти: ' : ''}{last.text}
+                    {last ? (
+                        <>{last.senderId === 'me' ? 'Ти: ' : ''}{last.text}</>
+                    ) : (
+                        <span style={{ fontStyle: 'italic', color: 'gray' }}>Немає повідомлень</span>
+                    )}
                   </p>
                 </div>
               </div>

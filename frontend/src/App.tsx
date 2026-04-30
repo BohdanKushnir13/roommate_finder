@@ -167,20 +167,33 @@ function App() {
   };
 
   useEffect(() => {
-    loadAppData();
+    let unsubscribeMessages: (() => void) | undefined;
 
     const subscription = appService.onAuthStateChange(
-      () => {
-        loadAppData();
+        () => {
+          loadAppData();
+
+          if (unsubscribeMessages) unsubscribeMessages();
+
+          unsubscribeMessages = appService.subscribeToMessages(() => {
+            loadAppData();
+          });
       },
       () => {
         resetAppState();
         setAuthChecking(false);
+
+          if (unsubscribeMessages) {
+            unsubscribeMessages();
+            unsubscribeMessages = undefined;
+          }
       }
     );
+    loadAppData();
 
     return () => {
       subscription.unsubscribe();
+      if (unsubscribeMessages) unsubscribeMessages();
     };
   }, []);
 

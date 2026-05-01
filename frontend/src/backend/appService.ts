@@ -103,7 +103,7 @@ const loadMatchesAndChats = async (myId: string) => {
         id: msg.id,
         senderId: msg.sender_id === myId ? 'me' : otherUserId,
         text: msg.text,
-        timestamp: new Date(msg.created_at),
+        timestamp: new Date(msg.created_at.includes('Z') ? msg.created_at : `${msg.created_at}Z`),
       })),
     });
   }
@@ -223,6 +223,7 @@ export const appService = {
     const { data: listener } = supabase.auth.onAuthStateChange(
       (_event, session) => {
         if (session?.user) {
+          supabase.realtime.setAuth(session.access_token);
           callback();
         } else {
           onLogout();
@@ -231,5 +232,25 @@ export const appService = {
     );
 
     return listener.subscription;
+  },
+
+  subscribeToMessages(callback: () => void) {
+    console.log('📡 [Realtime] Підключення каналу...');
+
+    const channel = supabase
+        .channel('messages_insert_channel')
+        // @ts-ignore
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
+          console.log('🔥 [Realtime] Нове повідомлення отримано:', payload);
+          callback();
+        })
+        .subscribe((status) => {
+          console.log('🔄 [Realtime] Статус:', status);
+        });
+
+    return () => {
+      // @ts-ignore
+      supabase.removeChannel(channel);
+    };
   },
 };

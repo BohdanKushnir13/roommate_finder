@@ -10,11 +10,23 @@ interface Props {
   swipeUsers: UserProfile[];
   onSwipe: (dir: 'left' | 'right') => void;
   onSendMessage: (userId: string, text: string) => void;
+  onlineUsers: string[];
+  onReadMessages: (threadId: string) => void;
+  onDeleteMessage: (messageId: string) => void;
 }
 
-const ChatView: React.FC<Props> = ({ threads, users, swipeUsers, onSwipe, onSendMessage }) => {
+const ChatView: React.FC<Props> = ({ threads, users, swipeUsers, onSwipe, onSendMessage, onlineUsers = [], onReadMessages, onDeleteMessage}) => {
   const [activeThread, setActiveThread] = useState<string | null>(threads[0]?.userId ?? null);
   const [input, setInput] = useState('');
+
+  const [contextMenuMsgId, setContextMenuMsgId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handleClickOutside = () => setContextMenuMsgId(null);
+    window.addEventListener('click', handleClickOutside);
+    return () => window.removeEventListener('click', handleClickOutside);
+  }, []);
+
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const getUserById = (id: string) => users.find(u => u.id === id);
@@ -24,19 +36,36 @@ const ChatView: React.FC<Props> = ({ threads, users, swipeUsers, onSwipe, onSend
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [activeMessages]);
 
+  useEffect(() => {
+    if (activeThread) {
+      onReadMessages(activeThread);
+    }
+  }, [activeThread, activeMessages.length]);
+
   const handleSend = () => {
     if (!input.trim() || !activeThread) return;
     onSendMessage(activeThread, input.trim());
     setInput('');
   };
 
-  const formatTime = (d: Date) => {
-    const now = new Date();
-    const diff = now.getTime() - d.getTime();
-    if (diff < 60000) return 'зараз';
-    if (diff < 3600000) return `${Math.floor(diff / 60000)} хв`;
-    if (diff < 86400000) return `${Math.floor(diff / 3600000)} год`;
-    return `${Math.floor(diff / 86400000)} дн`;
+  const formatMessageTime = (d: Date) => {
+    return d.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+  };
+
+  const getDateLabel = (d: Date) => {
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    if (d.toDateString() === today.toDateString()) return 'Сьогодні';
+    if (d.toDateString() === yesterday.toDateString()) return 'Вчора';
+    return d.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' });
+  };
+
+  const formatThreadTime = (d: Date) => {
+    const today = new Date();
+    if (d.toDateString() === today.toDateString()) return formatMessageTime(d);
+    return getDateLabel(d);
   };
 
   return (
@@ -66,12 +95,14 @@ const ChatView: React.FC<Props> = ({ threads, users, swipeUsers, onSwipe, onSend
               >
                 <div className="thread-avatar-wrap">
                   <img src={user.avatarUrl} alt={user.name} className="thread-avatar" />
-                  <span className="thread-online-dot" />
+                  {onlineUsers.includes(thread.userId) && (
+                      <span className="thread-online-dot" />
+                  )}
                 </div>
                 <div className="thread-info">
                   <div className="thread-top">
                     <span className="thread-name">{user.name}</span>
-                    <span className="thread-time">{last ? formatTime(last.timestamp) : 'Новий'}</span>
+                    <span className="thread-time">{last ? formatThreadTime(last.timestamp) : 'Новий'}</span>
                   </div>
                   <p className="thread-last">
                     {last ? (
@@ -99,7 +130,9 @@ const ChatView: React.FC<Props> = ({ threads, users, swipeUsers, onSwipe, onSend
                   <img src={u.avatarUrl} alt={u.name} className="chat-room-avatar" />
                   <div>
                     <div className="chat-room-name">{u.name}, {u.age}</div>
-                    <div className="chat-room-status">🟢 онлайн</div>
+                    <div className="chat-room-status">
+                      {onlineUsers.includes(activeThread) ? '🟢 онлайн' : '⚪ офлайн'}
+                    </div>
                   </div>
                 </div>
               ) : null;
@@ -107,24 +140,65 @@ const ChatView: React.FC<Props> = ({ threads, users, swipeUsers, onSwipe, onSend
 
             {/* Повідомлення */}
             <div className="chat-messages">
-              {activeMessages.map(msg => (
-                <div
-                  key={msg.id}
-                  className={`chat-bubble-wrap ${msg.senderId === 'me' ? 'me' : 'them'}`}
-                >
-                  {msg.senderId !== 'me' && (
-                    <img
-                      src={getUserById(msg.senderId)?.avatarUrl}
-                      className="bubble-avatar"
-                      alt=""
-                    />
-                  )}
-                  <div className={`chat-bubble ${msg.senderId === 'me' ? 'bubble-me' : 'bubble-them'}`}>
-                    <p>{msg.text}</p>
-                    <span className="bubble-time">{formatTime(msg.timestamp)}</span>
-                  </div>
-                </div>
-              ))}
+              {activeMessages.map((msg, index) => {
+                const prevMsg = activeMessages[index - 1];
+                const showDateSeparator =
+                    index === 0 ||
+                    msg.timestamp.toDateString() !== prevMsg.timestamp.toDateString();
+
+                return (
+                    <React.Fragment key={msg.id}>
+                      {/* Розділювач по датах */}
+                      {showDateSeparator && (
+                          <div className="chat-date-separator" >
+                            {getDateLabel(msg.timestamp)}
+                          </div>
+                      )}
+
+                      {/* Сама бульбашка повідомлення */}
+                      <div
+                          className={`chat-bubble-wrap ${msg.senderId === 'me' ? 'me' : 'them'}`}
+                      >
+                        {msg.senderId !== 'me' && (
+                            <img
+                                src={getUserById(msg.senderId)?.avatarUrl}
+                                className="bubble-avatar"
+                                alt=""
+                            />
+                        )}
+                        <div
+                            className={`chat-bubble ${msg.senderId === 'me' ? 'bubble-me' : 'bubble-them'}`}
+                            onContextMenu={(e) => {
+                              if (msg.senderId === 'me') {
+                                e.preventDefault(); // Забороняємо стандартне меню браузера
+                                setContextMenuMsgId(msg.id); // Відкриваємо наше меню
+                              }
+                            }}
+                        >
+                          <p>{msg.text}</p>
+                          <span className="bubble-time">
+                            {formatMessageTime(msg.timestamp)}
+                            {msg.senderId === 'me' && (
+                                <span style={{ marginLeft: '4px', color: msg.isRead ? '#4facfe' : '#a0a0a0' }}>
+                                  {msg.isRead ? '✓✓' : '✓'}
+                                </span>
+                            )}
+                          </span>
+
+                          {/* Кнопка видалення (з'являється тільки для цього повідомлення) */}
+                          {contextMenuMsgId === msg.id && (
+                              <div
+                                  className="message-context-menu"
+                                  onClick={() => onDeleteMessage(msg.id)}
+                              >
+                                🗑 Видалити
+                              </div>
+                          )}
+                        </div>
+                      </div>
+                    </React.Fragment>
+                );
+              })}
               <div ref={bottomRef} />
             </div>
 

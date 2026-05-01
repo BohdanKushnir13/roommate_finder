@@ -104,6 +104,7 @@ const loadMatchesAndChats = async (myId: string) => {
         senderId: msg.sender_id === myId ? 'me' : otherUserId,
         text: msg.text,
         timestamp: new Date(msg.created_at.includes('Z') ? msg.created_at : `${msg.created_at}Z`),
+        isRead: msg.is_read
       })),
     });
   }
@@ -219,16 +220,16 @@ export const appService = {
     if (error) throw error;
   },
 
-  onAuthStateChange(callback: () => void, onLogout: () => void) {
+  onAuthStateChange(callback: (userId: string) => void, onLogout: () => void) {
     const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        if (session?.user) {
-          supabase.realtime.setAuth(session.access_token);
-          callback();
-        } else {
-          onLogout();
+        (_event, session) => {
+          if (session?.user) {
+            supabase.realtime.setAuth(session.access_token);
+            callback(session.user.id);
+          } else {
+            onLogout();
+          }
         }
-      }
     );
 
     return listener.subscription;
@@ -240,7 +241,7 @@ export const appService = {
     const channel = supabase
         .channel('messages_insert_channel')
         // @ts-ignore
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, (payload) => {
           console.log('🔥 [Realtime] Нове повідомлення отримано:', payload);
           callback();
         })
@@ -253,4 +254,55 @@ export const appService = {
       supabase.removeChannel(channel);
     };
   },
+
+  subscribeToPresence(currentUserId: string, onUpdate: (onlineUserIds: string[]) => void) {
+    console.log('📡 [Presence] Підключення до трекінгу онлайну...');
+
+    const channel = supabase.channel('global_online_users', {
+      config: { presence: { key: currentUserId } },
+    });
+
+    channel
+        .on('presence', { event: 'sync' }, () => {
+          // Отримуємо поточний стан (хто в онлайні)
+          const newState = channel.presenceState();
+          // Витягуємо лише ключі (це і є ID користувачів)
+          const onlineIds = Object.keys(newState);
+          onUpdate(onlineIds);
+        })
+        .subscribe(async (status) => {
+          if (status === 'SUBSCRIBED') {
+            // Як тільки підключились, кажемо: "Я тут!"
+            await channel.track({ is_online: true });
+          }
+        });
+
+    return () => {
+      // @ts-ignore
+      supabase.removeChannel(channel);
+    };
+  },
+
+  async markMessagesAsRead(chatId: string, currentUserId: string) {
+    const { error } = await supabase
+        .from('messages')
+        .update({ is_read: true })
+        .eq('chat_id', chatId)
+        .neq('sender_id', currentUserId)
+        .eq('is_read', false);
+
+    if (error) console.error('Помилка оновлення статусу:', error);
+  },
+
+  async deleteMessage(messageId: string) {
+    const { error } = await supabase
+        .from('messages')
+        .delete()
+        .eq('id', messageId);
+
+    if (error) {
+      console.error('Помилка видалення повідомлення:', error);
+    }
+  },
+
 };

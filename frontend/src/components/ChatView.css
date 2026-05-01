@@ -163,6 +163,14 @@
   gap: 12px;
 }
 
+.chat-date-separator {
+  text-align: center;
+  margin: 16px 0;
+  font-size: 12px;
+  color: #888;
+  font-weight: 500
+}
+
 .chat-bubble-wrap {
   display: flex;
   align-items: flex-end;
@@ -209,6 +217,32 @@
   opacity: 0.55;
   margin-top: 4px;
   text-align: right;
+}
+
+/* Контекстне меню видалення повідомлення */
+.message-context-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  background-color: #ff4d4f;
+  color: white;
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  z-index: 10;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  margin-top: 4px;
+  transition: background-color 0.2s ease;
+}
+
+.message-context-menu:hover {
+  background-color: #d9363e;
+}
+
+.chat-bubble {
+  position: relative;
 }
 
 .chat-input-row {

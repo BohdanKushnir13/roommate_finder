@@ -42,6 +42,7 @@ export interface ChatMessage {
   senderId: string; // 'me' або id юзера
   text: string;
   timestamp: Date;
+  isRead?: boolean
 }
 
 export interface ChatThread {

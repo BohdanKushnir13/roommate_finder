@@ -91,6 +91,10 @@ function App() {
 
   const [myProfileData, setMyProfileData] = useState<MyProfileData>(DEFAULT_PROFILE);
 
+  const [onlineUsers, setOnlineUsers] = useState<string[]>([]);
+
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+
   const changeLanguage = (lang: 'en' | 'ua') => {
     i18n.changeLanguage(lang);
     localStorage.setItem('language', lang);
@@ -168,32 +172,47 @@ function App() {
 
   useEffect(() => {
     let unsubscribeMessages: (() => void) | undefined;
+    let unsubscribePresence: (() => void) | undefined;
 
     const subscription = appService.onAuthStateChange(
-        () => {
+        (userId) => {
+          setCurrentUserId(userId);
           loadAppData();
 
           if (unsubscribeMessages) unsubscribeMessages();
+          if (unsubscribePresence) unsubscribePresence();
 
           unsubscribeMessages = appService.subscribeToMessages(() => {
             loadAppData();
           });
-      },
-      () => {
-        resetAppState();
-        setAuthChecking(false);
+
+          unsubscribePresence = appService.subscribeToPresence(
+              userId,
+              (onlineIds) => setOnlineUsers(onlineIds)
+          );
+        },
+        () => {
+          setCurrentUserId(null);
+          resetAppState();
+          setAuthChecking(false);
 
           if (unsubscribeMessages) {
             unsubscribeMessages();
             unsubscribeMessages = undefined;
           }
-      }
+          if (unsubscribePresence) {
+            unsubscribePresence();
+            unsubscribePresence = undefined;
+          }
+        }
     );
+
     loadAppData();
 
     return () => {
       subscription.unsubscribe();
       if (unsubscribeMessages) unsubscribeMessages();
+      if (unsubscribePresence) unsubscribePresence();
     };
   }, []);
 
@@ -644,6 +663,19 @@ function App() {
               swipeUsers={users}
               onSwipe={handleSwipe}
               onSendMessage={handleSendMessage}
+              onlineUsers={onlineUsers}
+              onReadMessages={(partnerUserId) => {
+                if (currentUserId) {
+                  const realChatId = chatIdsByUser[partnerUserId];
+
+                  if (realChatId) {
+                    appService.markMessagesAsRead(realChatId, currentUserId);
+                  }
+                }
+              }}
+              onDeleteMessage={(msgId) => {
+                appService.deleteMessage(msgId);
+              }}
             />
           )}
 

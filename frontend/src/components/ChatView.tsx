@@ -130,7 +130,7 @@ const ChatView: React.FC<Props> = ({ threads, users, swipeUsers, onSwipe, onSend
                   <img src={u.avatarUrl} alt={u.name} className="chat-room-avatar" />
                   <div>
                     <div className="chat-room-name">{u.name}, {u.age}</div>
-                    <div className="chat-room-status">
+                    <div className={`chat-room-status ${onlineUsers.includes(activeThread) ? 'is-online' : 'is-offline'}`}>
                       {onlineUsers.includes(activeThread) ? '🟢 онлайн' : '⚪ офлайн'}
                     </div>
                   </div>
@@ -179,7 +179,7 @@ const ChatView: React.FC<Props> = ({ threads, users, swipeUsers, onSwipe, onSend
                           <span className="bubble-time">
                             {formatMessageTime(msg.timestamp)}
                             {msg.senderId === 'me' && (
-                                <span style={{ marginLeft: '4px', color: msg.isRead ? '#4facfe' : '#a0a0a0' }}>
+                                <span style={{ marginLeft: '4px', color: msg.isRead ? '#000000' : '#ffffff' }}>
                                   {msg.isRead ? '✓✓' : '✓'}
                                 </span>
                             )}

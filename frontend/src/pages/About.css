@@ -4,7 +4,7 @@
   width: 100%;
   max-width: 1200px;
   margin: 0 auto;
-  padding: 120px 20px 60px; /* Великий padding зверху через фіксований Navbar */
+  padding: 40px 20px 60px; /* Великий padding зверху через фіксований Navbar */
   color: var(--text-primary);
 }
 

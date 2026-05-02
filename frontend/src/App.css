@@ -1,3 +1,4 @@
+/* App.css */
 /* ═══════════════════════════════════════════
    CSS ЗМІННІ — ТЕМНА ТЕМА (за замовчуванням)
    ═══════════════════════════════════════════ */
@@ -62,10 +63,12 @@ body {
   overflow-x: hidden;
 }
 
+/* ── КЛЮЧОВЕ ВИПРАВЛЕННЯ: фіксована висота контейнера ── */
 .app-container {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  height: 100vh;       /* було min-height — змінено на height */
+  overflow: hidden;    /* додано */
 }
 
 /* 2. НАВІГАЦІЯ */
@@ -79,6 +82,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 100;
+  flex-shrink: 0;      /* додано — navbar не стискається */
 }
 
 .logo {
@@ -106,26 +110,49 @@ body {
   cursor: pointer;
   transition: 0.3s;
   padding: 0;
+  position: relative;
 }
 
 .nav-link:hover {
   color: var(--text-primary);
 }
 
-.login-btn-small {
-  background: transparent;
-  border: 1px solid #3b82f6;
-  color: #60a5fa;
-  padding: 6px 18px;
-  border-radius: 8px;
+.nav-link.active {
+  color: #60a5fa !important;
   font-weight: 600;
+}
+
+.nav-link.active::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, #60a5fa, #a78bfa);
+  border-radius: 2px;
+}
+
+.login-btn-small {
+  background: #3b82f6;
+  color: white !important;
+  padding: 8px 20px;
+  border-radius: 8px;
+  border: none;
   cursor: pointer;
-  transition: 0.3s;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.login-btn-small.active {
+  background: #2563eb;
+  box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+  color: white !important;
 }
 
 .login-btn-small:hover {
-  background: #2563eb;
-  color: white;
+  background: #1d4ed8;
+  transform: translateY(-1px);
 }
 
 .user-nav-group {
@@ -161,9 +188,11 @@ body {
   flex: 1;
   display: flex;
   justify-content: center;
-  align-items: center;
+  align-items: flex-start;
   padding: 40px 20px;
   width: 100%;
+  overflow: auto;      /* додано */
+  min-height: 0;       /* критично для flex */
 }
 
 /* 4. ЛЕНДИНГ */
@@ -271,16 +300,19 @@ body {
   transition: background-color 5000s ease-in-out 0s;
 }
 
-/* 6. APP BODY */
+/* 6. APP BODY — КЛЮЧОВЕ ВИПРАВЛЕННЯ */
 .app-body {
   display: flex;
   flex: 1;
+  overflow: hidden;    /* додано */
+  min-height: 0;       /* критично для flex */
 }
 
 .main-content.with-sidebar {
-  padding: 40px 20px;
-  align-items: center;
-  justify-content: center;
+  padding: 0;          /* прибрано padding — чат сам керує відступами */
+  align-items: stretch;
+  justify-content: flex-start;
+  overflow: auto;    /* додано */
 }
 
 @media (min-width: 900px) {
@@ -299,6 +331,7 @@ body {
   width: 100%;
   padding: 20px 24px;
   box-sizing: border-box;
+  overflow: auto;
 }
 
 .swipe-center-col {
@@ -666,51 +699,6 @@ body.light .overall-match-fill {
   .auth-card { width: 95%; padding: 30px 20px; }
 }
 
-.nav-link {
-  position: relative;
-  transition: color 0.3s ease;
-}
-
-/* Стиль для активної клавіші */
-.nav-link.active {
-  color: #60a5fa !important; /* Яскраво-синій */
-  font-weight: 600;
-}
-
-/* Лінія під активною клавішею (опціонально) */
-.nav-link.active::after {
-  content: '';
-  position: absolute;
-  bottom: -5px;
-  left: 0;
-  width: 100%;
-  height: 2px;
-  background: linear-gradient(90deg, #60a5fa, #a78bfa);
-  border-radius: 2px;
-}
-
-.login-btn-small {
-  background: #3b82f6; /* Твій основний синій */
-  color: white !important; /* ПРИМУСОВО білий текст */
-  padding: 8px 20px;
-  border-radius: 8px;
-  border: none;
-  cursor: pointer;
-  font-weight: 600;
-  transition: all 0.3s ease;
-}
-
-.login-btn-small.active {
-  background: #2563eb; /* Трохи темніший синій */
-  box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
-  color: white !important; /* Щоб текст не зник */
-}
-
-.login-btn-small:hover {
-  background: #1d4ed8;
-  transform: translateY(-1px);
-}
-
 .map-fullscreen {
   width: 100%;
   height: calc(100svh - 160px);
@@ -722,307 +710,7 @@ body.light .overall-match-fill {
   }
 }
 
-/* --- ВИПРАВЛЕНИЙ БЛОК НАЛАШТУВАНЬ ТА ПРОФІЛЮ --- */
-
-/* Сітка для профілю: твоя інфа зліва, повзунки справа */
-.my-profile-layout.reverse-layout {
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
-  align-items: flex-start; /* Це вирівняє блоки по верхньому краю */
-  gap: 40px;
-  width: 100%;
-  max-width: 1800px;
-  margin: 0 auto;
-  padding: 20px 40px;
-  height: auto;
-  min-height: calc(100vh - 80px);
-}
-
-.glass-card {
-  background: var(--bg-card);
-  backdrop-filter: blur(12px);
-  padding: 30px;
-  border-radius: 24px;
-  border: 1px solid var(--border-subtle);
-}
-
-.center-text { text-align: center; }
-
-/* Велика аватарка в профілі */
-.photo-ring.large.center {
-  width: 150px;
-  height: 150px;
-  margin: 0 auto 20px;
-  padding: 4px;
-  background: linear-gradient(135deg, #60a5fa, #a78bfa);
-  border-radius: 50%;
-}
-
-.team-photo-img {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-/* Спрощений вигляд Settings (About Us всередині) */
-.settings-simple-view {
-  width: 100%;
-  max-width: 500px;
-  margin: 0 auto;
-}
-
-.settings-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 20px;
-}
-
-/* 712 ряд і далі: Оновлені стилі для розширення профілю */
-
-.settings-item {
-  display: flex;
-  justify-content: space-between;
-  padding: 18px 24px;
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 16px;
-  cursor: pointer;
-  transition: 0.3s;
-  color: var(--text-secondary);
-  font-weight: 500;
-}
-
-.settings-item:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text-primary);
-  transform: translateX(5px);
-}
-
-.logout-item { 
-  color: #f87171; 
-  border: 1px solid rgba(248, 113, 113, 0.2); 
-}
-
-/* Кнопка Save (Зелена) */
-.cta-button.save-btn {
-  background: #10b981 !important;
-  margin-top: 15px;
-  width: 100%;
-}
-
-/* Адаптація для профілю на малих екранах */
-@media (max-width: 1099px) {
-  .my-profile-layout.reverse-layout {
-    flex-direction: column !important;
-    padding: 10px;
-  }
-}
-
-/* Фікс для активних лінків у хедері */
-.nav-link.active {
-  color: #60a5fa !important;
-  font-weight: 600;
-}
-
-.nav-link.active::after {
-  content: '';
-  position: absolute;
-  bottom: -5px;
-  left: 0;
-  width: 100%;
-  height: 2px;
-  background: #60a5fa;
-}
-
-/* Картка профілю справа (збільшена та компактна) */
-.profile-info-card {
-  padding: 30px;
-  background: var(--bg-card);
-  backdrop-filter: blur(14px);
-  border-radius: 24px;
-  border: 1px solid var(--border-subtle);
-  min-width: 380px; /* Трохи розширив, щоб кнопка влізла гарно */
-  height: fit-content;
-  display: flex;
-  flex-direction: column;
-  align-items: center; /* Центруємо весь контент всередині картки */
-}
-
-/* Контейнер для фотоцентрування */
-.profile-photo-center-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-bottom: 25px;
-  width: 100%;
-}
-
-/* Велика фотографія */
-.photo-ring.large.center {
-  margin: 0;
-  width: 180px;
-  height: 180px;
-  padding: 4px;
-  background: linear-gradient(135deg, #60a5fa, #a78bfa);
-  border-radius: 50%;
-}
-
-/* Розширення лівої частини з картою */
-.profile-preferences-area.expanded {
-  flex: 1;
-  min-width: 500px;
-}
-
-/* ФІКС КАРТИ: щоб провантажувалася повністю */
-.profile-preferences-area .map-container, 
-.profile-preferences-area .MapPanel {
-  width: 100% !important;
-  height: 500px !important; /* Ще трохи збільшив висоту */
-  overflow: visible !important;
-}
-
-/* Загальні фікси тексту */
-.center-text {
-  text-align: center;
-}
-
-/* Ряд кнопок у профілі */
-.profile-actions-row {
-    display: flex;
-    justify-content: center;
-    /* ДОДАЄМО ВІДСТУП */
-    gap: 12px; 
-    width: 100%;
-    margin-top: 25px;
-    padding-top: 20px;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-/* Самі кнопки всередині ряду */
-.profile-actions-row .cta-button {
-    flex: 1; /* Кнопки розтягуються однаково */
-    min-width: 140px; /* Мінімальна ширина, щоб текст не переносився */
-    white-space: nowrap; /* Забороняємо перенос тексту */
-    padding: 10px 15px !important;
-    font-size: 0.9rem !important;
-}
-/* ── THEME TOGGLE ── */
-.theme-toggle-btn {
-  background: none;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  padding: 4px 10px;
-  font-size: 1rem;
-  cursor: pointer;
-  transition: background 0.2s;
-  line-height: 1.4;
-}
-.theme-toggle-btn:hover {
-  background: var(--bg-hover);
-}
-
-/* ── LIGHT THEME: glass card override ── */
-body.light .glass-card,
-body.light .profile-info-card {
-  background: rgba(255,255,255,0.9);
-  border: 1px solid var(--border-color);
-  box-shadow: 0 4px 24px rgba(0,0,0,0.07);
-}
-
-body.light .swipe-profile-panel {
-  background: rgba(255,255,255,0.9);
-  border: 1px solid var(--border-color);
-}
-
-body.light .settings-item {
-  background: var(--bg-elevated);
-  color: var(--text-secondary);
-}
-body.light .settings-item:hover {
-  background: var(--border-color);
-  color: var(--text-primary);
-}
-
-body.light .search-big-input,
-body.light .search-result-item {
-  background: var(--bg-surface);
-  border-color: var(--border-color);
-  color: var(--text-primary);
-}
-
-body.light .profile-section {
-  border-top-color: var(--border-color);
-}
-
-body.light .stat-item {
-  background: var(--bg-elevated);
-}
-
-body.light .compat-bar {
-  background: rgba(20, 184, 166, 0.12);
-}
-body.light .compat-fill {
-  background: linear-gradient(90deg, #14b8a6, #0d9488) !important;
-}
-
-/* ── LIGHT: profile district tags ── */
-body.light .profile-tag {
-  background: rgba(20, 184, 166, 0.1);
-  border-color: rgba(20, 184, 166, 0.3);
-  color: #0d9488;
-}
-
-/* ── LIGHT: message & cta buttons ── */
-body.light .message-btn {
-  background: linear-gradient(135deg, #14b8a6, #0d9488);
-  box-shadow: 0 2px 10px rgba(20, 184, 166, 0.3);
-}
-body.light .cta-button {
-  background: linear-gradient(135deg, #14b8a6, #0d9488);
-  box-shadow: 0 2px 10px rgba(20, 184, 166, 0.25);
-}
-body.light .cta-button:hover {
-  background: linear-gradient(135deg, #0d9488, #0f766e);
-  box-shadow: 0 4px 14px rgba(20, 184, 166, 0.4);
-}
-
-/* ── SETTINGS THEME ROW ── */
-.settings-theme-row {
-  cursor: default;
-}
-.settings-theme-row:hover {
-  transform: none !important;
-}
-.theme-toggle-btn {
-  background: linear-gradient(135deg, #3b82f6, #6d28d9);
-  border: none;
-  border-radius: 10px;
-  padding: 6px 16px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: white;
-  cursor: pointer;
-  transition: opacity 0.2s;
-}
-.theme-toggle-btn:hover { opacity: 0.85; }
-
-/* ── LIGHT THEME: Preferences card ── */
-body.light .pref-card,
-body.light .card {
-  background: #ffffff;
-  border: 1px solid var(--border-color);
-  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
-  color: var(--text-primary);
-}
-body.light .card h1,
-body.light .pref-card h1 {
-  color: var(--text-primary);
-}
-
-             /*15. MY PROFILE LAYOUT
-   ============================================================ */
+/* 15. MY PROFILE LAYOUT */
 .my-profile-layout.reverse-layout {
   display: flex;
   flex-direction: row;
@@ -1034,28 +722,25 @@ body.light .pref-card h1 {
   margin: 0 auto;
   padding: 20px 40px;
   box-sizing: border-box;
+  overflow: auto;
 }
- 
-/* Ліва частина — preferences + map */
+
 .profile-preferences-area.expanded {
   flex: 1;
   min-width: 500px;
 }
- 
-/* Прибираємо зайвий padding зверху у вкладеному pref-wrapper */
+
 .profile-preferences-area .pref-wrapper {
   padding-top: 0;
 }
- 
-/* Фікс карти всередині профілю */
+
 .profile-preferences-area .map-container,
 .profile-preferences-area .MapPanel {
   width: 100% !important;
   height: 500px !important;
   overflow: visible !important;
 }
- 
-/* Права колонка — картка юзера, прилипає до верху */
+
 .profile-base-info {
   align-self: flex-start;
   position: sticky;
@@ -1063,10 +748,8 @@ body.light .pref-card h1 {
   flex-shrink: 0;
   width: 420px;
 }
- 
-/* ============================================================
-   16. GLASS CARD / PROFILE INFO CARD
-   ============================================================ */
+
+/* 16. GLASS CARD / PROFILE INFO CARD */
 .glass-card {
   background: rgba(30, 41, 59, 0.7);
   backdrop-filter: blur(12px);
@@ -1074,7 +757,7 @@ body.light .pref-card h1 {
   border-radius: 24px;
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
- 
+
 .profile-info-card {
   padding: 30px;
   background: rgba(30, 41, 59, 0.7);
@@ -1089,7 +772,7 @@ body.light .pref-card h1 {
   flex-direction: column;
   align-items: center;
 }
- 
+
 .profile-photo-center-wrap {
   display: flex;
   flex-direction: column;
@@ -1097,8 +780,7 @@ body.light .pref-card h1 {
   margin-bottom: 25px;
   width: 100%;
 }
- 
-/* Об'єднано обидва визначення .photo-ring.large.center — беремо 180px */
+
 .photo-ring.large.center {
   margin: 0;
   width: 180px;
@@ -1107,18 +789,16 @@ body.light .pref-card h1 {
   background: linear-gradient(135deg, #60a5fa, #a78bfa);
   border-radius: 50%;
 }
- 
+
 .team-photo-img {
   width: 100%;
   height: 100%;
   border-radius: 50%;
   object-fit: cover;
 }
- 
-.center-text {
-  text-align: center;
-}
- 
+
+.center-text { text-align: center; }
+
 .profile-actions-row {
   display: flex;
   justify-content: center;
@@ -1128,7 +808,7 @@ body.light .pref-card h1 {
   padding-top: 20px;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
- 
+
 .profile-actions-row .cta-button {
   flex: 1;
   min-width: 140px;
@@ -1136,6 +816,113 @@ body.light .pref-card h1 {
   padding: 10px 15px !important;
   font-size: 0.9rem !important;
 }
+
+/* SETTINGS */
+.settings-simple-view {
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.settings-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 18px 24px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 16px;
+  cursor: pointer;
+  transition: 0.3s;
+  color: var(--text-secondary);
+  font-weight: 500;
+  border: none;
+  width: 100%;
+  text-align: left;
+}
+
+.settings-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+  transform: translateX(5px);
+}
+
+.settings-theme-row {
+  cursor: default;
+}
+.settings-theme-row:hover {
+  transform: none !important;
+}
+
+.settings-lang-row {
+  cursor: default;
+}
+.settings-lang-row:hover {
+  transform: none !important;
+}
+
+.logout-item {
+  color: #ef4444;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid rgba(248, 113, 113, 0.2);
+}
+
+.logout-item:hover {
+  background: rgba(239, 68, 68, 0.12);
+  color: #f87171;
+  transform: none !important;
+}
+
+.cta-button.save-btn {
+  background: #10b981 !important;
+  margin-top: 15px;
+  width: 100%;
+}
+
+/* THEME TOGGLE */
+.theme-toggle-btn {
+  background: linear-gradient(135deg, #3b82f6, #6d28d9);
+  border: none;
+  border-radius: 10px;
+  padding: 6px 16px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: white;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.theme-toggle-btn:hover { opacity: 0.85; }
+
+/* LANGUAGE SWITCHER */
+.language-switcher {
+  display: flex;
+  gap: 8px;
+}
+
+.lang-btn {
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  padding: 7px 12px;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.lang-btn.active {
+  background: linear-gradient(135deg, #3b82f6, #6d28d9);
+  color: white;
+  border-color: transparent;
+}
+
+/* GOOGLE AUTH */
 .google-auth-btn {
   width: 100%;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -1179,59 +966,122 @@ body.light .pref-card h1 {
   background: var(--border-color);
 }
 
+/* ── LIGHT THEME OVERRIDES ── */
 body.light .google-auth-btn {
   border-color: rgba(20, 184, 166, 0.2);
   box-shadow: 0 2px 12px rgba(20, 184, 166, 0.08);
 }
-.logout-item {
-  color: #ef4444;
-  font-weight: 700;
-  cursor: pointer;
-}
 
-.logout-item:hover {
-  background: rgba(239, 68, 68, 0.12);
-  color: #f87171;
-}
-.language-switcher {
-  display: flex;
-  gap: 8px;
-}
-
-.lang-btn {
+body.light .glass-card,
+body.light .profile-info-card {
+  background: rgba(255,255,255,0.9);
   border: 1px solid var(--border-color);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-  padding: 7px 12px;
-  border-radius: 10px;
-  font-size: 0.75rem;
-  font-weight: 800;
-  cursor: pointer;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.07);
 }
 
-.lang-btn.active {
-  background: linear-gradient(135deg, #3b82f6, #6d28d9);
-  color: white;
-  border-color: transparent;
-}
-.language-switcher {
-  display: flex;
-  gap: 8px;
-}
-
-.lang-btn {
+body.light .swipe-profile-panel {
+  background: rgba(255,255,255,0.9);
   border: 1px solid var(--border-color);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-  padding: 7px 12px;
-  border-radius: 10px;
-  font-size: 0.75rem;
-  font-weight: 800;
-  cursor: pointer;
 }
 
-.lang-btn.active {
-  background: linear-gradient(135deg, #3b82f6, #6d28d9);
-  color: white;
+body.light .settings-item {
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+}
+body.light .settings-item:hover {
+  background: var(--border-color);
+  color: var(--text-primary);
+}
+
+body.light .search-big-input,
+body.light .search-result-item {
+  background: var(--bg-surface);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+body.light .profile-section {
+  border-top-color: var(--border-color);
+}
+
+body.light .stat-item {
+  background: var(--bg-elevated);
+}
+
+body.light .compat-bar {
+  background: rgba(20, 184, 166, 0.12);
+}
+body.light .compat-fill {
+  background: linear-gradient(90deg, #14b8a6, #0d9488) !important;
+}
+
+body.light .profile-tag {
+  background: rgba(20, 184, 166, 0.1);
+  border-color: rgba(20, 184, 166, 0.3);
+  color: #0d9488;
+}
+
+body.light .message-btn {
+  background: linear-gradient(135deg, #14b8a6, #0d9488);
+  box-shadow: 0 2px 10px rgba(20, 184, 166, 0.3);
+}
+body.light .cta-button {
+  background: linear-gradient(135deg, #14b8a6, #0d9488);
+  box-shadow: 0 2px 10px rgba(20, 184, 166, 0.25);
+}
+body.light .cta-button:hover {
+  background: linear-gradient(135deg, #0d9488, #0f766e);
+  box-shadow: 0 4px 14px rgba(20, 184, 166, 0.4);
+}
+
+body.light .pref-card,
+body.light .card {
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  color: var(--text-primary);
+}
+body.light .card h1,
+body.light .pref-card h1 {
+  color: var(--text-primary);
+}
+
+body.light .overall-match-label {
+  color: #0f172a;
+}
+
+body.light .overall-match-fill {
+  background: linear-gradient(90deg, #14b8a6, #0d9488);
+}
+
+@media (max-width: 1099px) {
+  .my-profile-layout.reverse-layout {
+    flex-direction: column !important;
+    padding: 10px;
+  }
+}
+
+/* ── LIGHT THEME: language & theme buttons ── */
+body.light .lang-btn {
+  border-color: rgba(20, 184, 166, 0.3);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+}
+
+body.light .lang-btn.active {
+  background: linear-gradient(135deg, #14b8a6, #0d9488);
   border-color: transparent;
+  color: white;
+  box-shadow: 0 2px 8px rgba(20, 184, 166, 0.3);
+}
+
+body.light .theme-toggle-btn {
+  background: linear-gradient(135deg, #14b8a6, #0d9488);
+  box-shadow: 0 2px 8px rgba(20, 184, 166, 0.25);
+}
+
+body.light .theme-toggle-btn:hover {
+  background: linear-gradient(135deg, #0d9488, #0f766e);
+  box-shadow: 0 4px 12px rgba(20, 184, 166, 0.4);
+  opacity: 1;
 }

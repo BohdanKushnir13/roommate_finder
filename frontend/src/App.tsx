@@ -83,6 +83,7 @@ function App() {
   const [chats, setChats] = useState<ChatThread[]>([]);
   const [matches, setMatches] = useState<string[]>([]);
   const [chatIdsByUser, setChatIdsByUser] = useState<Record<string, string>>({});
+  const [pendingLikesCount, setPendingLikesCount] = useState<number>(0);
 
   const [currentAuthUserId, setCurrentAuthUserId] = useState<string | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -130,6 +131,7 @@ function App() {
     setChats([]);
     setMatches([]);
     setChatIdsByUser({});
+    setPendingLikesCount(0);
     setMyProfileData(DEFAULT_PROFILE);
     setIsEditingBase(false);
   };
@@ -146,6 +148,7 @@ function App() {
       setChats(data.chats);
       setMatches(data.matches);
       setChatIdsByUser(data.chatIdsByUser);
+      setPendingLikesCount(data.pendingLikesCount);
 
       if (data.isLoggedIn) {
         if (options?.afterLogin) {
@@ -298,6 +301,10 @@ function App() {
 
   const currentUser = users[0];
 
+  const unreadChatsCount = chats.filter(chat =>
+      chat.messages.some(msg => !msg.isRead && msg.senderId !== 'me')
+  ).length;
+
   if (authChecking) {
     return (
       <div className="app-container">
@@ -364,8 +371,8 @@ function App() {
               setTab(newTab);
               setView('app');
             }}
-            chatCount={chats.length}
-            matchCount={matches.length}
+            chatCount={unreadChatsCount}
+            matchCount={pendingLikesCount}
           />
         )}
 
@@ -665,8 +672,8 @@ function App() {
           }}
           onProfileClick={() => setView('my-profile')}
           onSettingsClick={() => setView('settings')}
-          chatCount={chats.length}
-          matchCount={matches.length}
+          chatCount={unreadChatsCount}
+          matchCount={unreadChatsCount}
         />
       )}
     </div>

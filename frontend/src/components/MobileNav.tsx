@@ -70,7 +70,6 @@ const MobileNav: React.FC<Props> = ({
           <line x1="8" y1="2" x2="8" y2="18"/>
           <line x1="16" y1="6" x2="16" y2="22"/>
         </svg>
-        {matchCount > 0 && <span className="mobile-nav-badge">{matchCount}</span>}
       </button>
 
       {/* Settings */}

@@ -1,6 +1,7 @@
 // src/components/SecurityView.tsx
 import React, { useState } from 'react';
 import './SecurityView.css';
+import { appService } from '../backend/appService';
 
 interface SecurityViewProps {
   onBack: () => void;
@@ -21,7 +22,7 @@ const SecurityView: React.FC<SecurityViewProps> = ({ onBack }) => {
   const [deleteConfirm, setDeleteConfirm] = useState('');
   const [deleteMsg, setDeleteMsg] = useState<{ text: string; ok: boolean } | null>(null);
 
-  const handleChangePassword = () => {
+  const handleChangePassword = async () => {
     if (!pwForm.current || !pwForm.next || !pwForm.confirm) {
       setPwMsg({ text: 'Fill in all fields.', ok: false });
       return;
@@ -34,11 +35,18 @@ const SecurityView: React.FC<SecurityViewProps> = ({ onBack }) => {
       setPwMsg({ text: 'Password must be at least 6 characters.', ok: false });
       return;
     }
-    setPwMsg({ text: 'Password changed successfully!', ok: true });
-    setPwForm({ current: '', next: '', confirm: '' });
+
+    setPwMsg({ text: 'Updating...', ok: true });
+    try {
+      await appService.updatePassword(pwForm.current, pwForm.next);
+      setPwMsg({ text: 'Password changed successfully!', ok: true });
+      setPwForm({ current: '', next: '', confirm: '' });
+    } catch (error: any) {
+      setPwMsg({ text: error.message || 'Failed to update password', ok: false });
+    }
   };
 
-  const handleChangeLogin = () => {
+  const handleChangeLogin = async () => {
     if (!loginForm.newEmail || !loginForm.password) {
       setLoginMsg({ text: 'Fill in all fields.', ok: false });
       return;
@@ -48,17 +56,34 @@ const SecurityView: React.FC<SecurityViewProps> = ({ onBack }) => {
       setLoginMsg({ text: 'Enter a valid email address.', ok: false });
       return;
     }
-    setLoginMsg({ text: 'Email updated successfully!', ok: true });
-    setLoginForm({ newEmail: '', password: '' });
+
+    setLoginMsg({ text: 'Updating...', ok: true });
+    try {
+      await appService.updateEmail(loginForm.password, loginForm.newEmail);
+
+      setLoginMsg({ text: 'Email update initiated. Please check your inbox (both old and new) to confirm.', ok: true });
+      setLoginForm({ newEmail: '', password: '' });
+    } catch (error: any) {
+      setLoginMsg({ text: error.message || 'Failed to update email', ok: false });
+    }
   };
 
-  const handleDeleteAccount = () => {
+  const handleDeleteAccount = async () => {
     if (deleteConfirm !== 'DELETE') {
       setDeleteMsg({ text: 'Type DELETE to confirm.', ok: false });
       return;
     }
-    setDeleteMsg({ text: 'Account deletion requested. You will be logged out shortly.', ok: true });
-    setDeleteConfirm('');
+
+    setDeleteMsg({ text: 'Deleting your account and all related data...', ok: true });
+
+    try {
+      await appService.deleteAccount();
+
+      setDeleteConfirm('');
+
+    } catch (error: any) {
+      setDeleteMsg({ text: error.message || 'Failed to delete account', ok: false });
+    }
   };
 
   const toggle = (s: typeof section) => setSection(prev => prev === s ? null : s);

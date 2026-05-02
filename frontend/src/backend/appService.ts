@@ -17,6 +17,7 @@ export interface AppData {
   chats: ChatThread[];
   matches: string[];
   chatIdsByUser: Record<string, string>;
+  pendingLikesCount: number;
 }
 
 const defaultProfile: MyProfileData = {
@@ -132,6 +133,7 @@ export const appService = {
         chats: [],
         matches: [],
         chatIdsByUser: {},
+        pendingLikesCount: 0,
       };
     }
 
@@ -167,6 +169,16 @@ export const appService = {
       .eq('liker_id', user.id);
 
     const likedIds = new Set((myLikes ?? []).map((l: any) => l.liked_id));
+
+    const { data: receivedLikes } = await supabase
+        .from('likes')
+        .select('liker_id')
+        .eq('liked_id', user.id);
+
+    const pendingLikesCount = (receivedLikes ?? []).filter(
+        (l: any) => !likedIds.has(l.liker_id)
+    ).length;
+
     const mappedUsers = (profiles ?? []).map(mapProfileToUser);
 
     const matchData = await loadMatchesAndChats(user.id);
@@ -180,6 +192,7 @@ export const appService = {
       chats: matchData.chats,
       matches: matchData.matches,
       chatIdsByUser: matchData.chatIdsByUser,
+      pendingLikesCount,
     };
   },
 
@@ -220,9 +233,68 @@ export const appService = {
     if (error) throw error;
   },
 
+  async verifyCurrentPassword(password: string): Promise<boolean> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user || !user.email) return false;
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email: user.email,
+      password: password,
+    });
+
+    return !error;
+  },
+
+  async updatePassword(currentPassword: string, newPassword: string) {
+    const isPasswordValid = await this.verifyCurrentPassword(currentPassword);
+    if (!isPasswordValid) {
+      throw new Error('Неправильний поточний пароль');
+    }
+
+    const { error } = await supabase.auth.updateUser({
+      password: newPassword
+    });
+
+    if (error) throw error;
+  },
+
+  async updateEmail(currentPassword: string, newEmail: string) {
+    const isPasswordValid = await this.verifyCurrentPassword(currentPassword);
+    if (!isPasswordValid) {
+      throw new Error('Неправильний пароль');
+    }
+
+    const { error } = await supabase.auth.updateUser({
+      email: newEmail
+    });
+
+    if (error) throw error;
+
+  },
+
+  async deleteAccount() {
+    const { error } = await supabase.rpc('delete_user_account');
+
+    if (error) {
+      throw error;
+    }
+
+    await this.signOut();
+  },
+
   onAuthStateChange(callback: (userId: string) => void, onLogout: () => void) {
     const { data: listener } = supabase.auth.onAuthStateChange(
-        (_event, session) => {
+        async (event, session) => {
+
+          if (event === 'USER_UPDATED') {
+            if (session?.user?.email) {
+              await supabase
+                  .from('profiles')
+                  .update({ email: session.user.email })
+                  .eq('id', session.user.id);
+            }
+          }
+
           if (session?.user) {
             supabase.realtime.setAuth(session.access_token);
             callback(session.user.id);

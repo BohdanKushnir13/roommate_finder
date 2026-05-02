@@ -73,7 +73,7 @@ const ChatView: React.FC<Props> = ({ threads, users, swipeUsers, onSwipe, onSend
       {/* ЛІВА КОЛОНКА — список чатів */}
       <div className="chat-list-col">
         <div className="chat-list-header">
-          <h2>Повідомлення</h2>
+          <h2>Чати</h2>
           <span className="chat-count">{threads.length}</span>
         </div>
 
@@ -87,6 +87,7 @@ const ChatView: React.FC<Props> = ({ threads, users, swipeUsers, onSwipe, onSend
             if (!user) return null;
             const last = thread.messages[thread.messages.length - 1];
             const isActive = activeThread === thread.userId;
+            const unreadCount = thread.messages.filter(msg => msg.senderId !== 'me' && !msg.isRead).length;
             return (
               <div
                 key={thread.userId}
@@ -102,7 +103,12 @@ const ChatView: React.FC<Props> = ({ threads, users, swipeUsers, onSwipe, onSend
                 <div className="thread-info">
                   <div className="thread-top">
                     <span className="thread-name">{user.name}</span>
-                    <span className="thread-time">{last ? formatThreadTime(last.timestamp) : 'Новий'}</span>
+                    <div className="thread-meta">
+                      <span className="thread-time">{last ? formatThreadTime(last.timestamp) : 'Новий'}</span>
+                      {unreadCount > 0 && (
+                          <span className="thread-unread-badge">{unreadCount}</span>
+                      )}
+                    </div>
                   </div>
                   <p className="thread-last">
                     {last ? (

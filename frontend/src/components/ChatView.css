@@ -99,6 +99,26 @@
   margin-bottom: 3px;
 }
 
+.thread-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.thread-unread-badge {
+  background-color: #ff4d4f;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 12px;
+  min-width: 20px;
+  text-align: center;
+  line-height: 1.2;
+  box-shadow: 0 2px 4px rgba(255, 77, 79, 0.3);
+}
+
 .thread-name {
   font-size: 0.92rem;
   font-weight: 600;

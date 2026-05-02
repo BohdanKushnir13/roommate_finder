@@ -681,3 +681,13 @@ body[data-theme="light"] .profile-actions-row {
 
 body[data-theme="light"] .cta-button { background-color: #0d9488; }
 body[data-theme="light"] .cta-button:hover { background-color: #0f766e; }
+
+.settings-page {
+  padding-top: 90px; /* головне виправлення */
+}
+.settings-page {
+  padding-top: 90px;
+  padding-bottom: 40px;
+  display: flex;
+  justify-content: center;
+}

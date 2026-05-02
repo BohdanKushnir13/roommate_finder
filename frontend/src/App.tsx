@@ -182,36 +182,36 @@ function App() {
     let unsubscribePresence: (() => void) | undefined;
 
     const subscription = appService.onAuthStateChange(
-        (userId) => {
-          setCurrentUserId(userId);
+      (userId) => {
+        setCurrentUserId(userId);
+        loadAppData();
+
+        if (unsubscribeMessages) unsubscribeMessages();
+        if (unsubscribePresence) unsubscribePresence();
+
+        unsubscribeMessages = appService.subscribeToMessages(() => {
           loadAppData();
+        });
 
-          if (unsubscribeMessages) unsubscribeMessages();
-          if (unsubscribePresence) unsubscribePresence();
+        unsubscribePresence = appService.subscribeToPresence(
+          userId,
+          (onlineIds) => setOnlineUsers(onlineIds)
+        );
+      },
+      () => {
+        setCurrentUserId(null);
+        resetAppState();
+        setAuthChecking(false);
 
-          unsubscribeMessages = appService.subscribeToMessages(() => {
-            loadAppData();
-          });
-
-          unsubscribePresence = appService.subscribeToPresence(
-              userId,
-              (onlineIds) => setOnlineUsers(onlineIds)
-          );
-        },
-        () => {
-          setCurrentUserId(null);
-          resetAppState();
-          setAuthChecking(false);
-
-          if (unsubscribeMessages) {
-            unsubscribeMessages();
-            unsubscribeMessages = undefined;
-          }
-          if (unsubscribePresence) {
-            unsubscribePresence();
-            unsubscribePresence = undefined;
-          }
+        if (unsubscribeMessages) {
+          unsubscribeMessages();
+          unsubscribeMessages = undefined;
         }
+        if (unsubscribePresence) {
+          unsubscribePresence();
+          unsubscribePresence = undefined;
+        }
+      }
     );
 
     loadAppData();
@@ -302,7 +302,7 @@ function App() {
   const currentUser = users[0];
 
   const unreadChatsCount = chats.filter(chat =>
-      chat.messages.some(msg => !msg.isRead && msg.senderId !== 'me')
+    chat.messages.some(msg => !msg.isRead && msg.senderId !== 'me')
   ).length;
 
   if (authChecking) {
@@ -419,40 +419,83 @@ function App() {
           )}
 
           {view === 'settings' && (
-            <div className="settings-simple-view">
-              <div className="glass-card settings-card">
-                <h2>{t('settings.title')}</h2>
-
-                <div className="settings-list">
-                  <div
-                    className="settings-item"
-                    onClick={() => setView('about')}
-                  >
-                    <span>{t('settings.about')}</span>
-                    <span className="arrow">→</span>
+            <div className="settings-pro-page">
+              <section className="settings-pro-hero">
+                <div className="settings-pro-user">
+                  <div className="settings-pro-avatar">
+                    <img
+                      src={myProfileData.avatarUrl || '/img/Bohdan.png'}
+                      alt={myProfileData.name}
+                    />
                   </div>
 
-                  <div className="settings-item">
-                    <span>{t('settings.matchHistory')}</span>
-                    <span className="arrow">→</span>
+                  <div>
+                    <span className="settings-pro-kicker">RoomMate Account</span>
+                    <h1>{t('settings.title')}</h1>
+                    <p>
+                      Керуй профілем, приватністю, мовою, темою та безпекою
+                      акаунта в одному місці.
+                    </p>
                   </div>
+                </div>
 
-                  {/* Security & Delete Account — замість Account & Personal Data */}
-                  <div
-                    className="settings-item"
-                    onClick={() => setView('security')}
-                  >
-                    <span>Security &amp; Delete Account</span>
-                    <span className="arrow">→</span>
+                <div className="settings-pro-status">
+                  <span className="settings-pro-status-dot" />
+                  <div>
+                    <strong>Активний профіль</strong>
+                    <small>{myProfileData.name}</small>
                   </div>
+                </div>
+              </section>
 
-                  <div className="settings-item settings-lang-row">
-                    <span>{t('settings.language')}</span>
+              <section className="settings-pro-grid">
+                <button
+                  type="button"
+                  className="settings-pro-card settings-pro-card-wide"
+                  onClick={() => setView('about')}
+                >
+                  <div className="settings-pro-icon blue">👥</div>
+                  <div>
+                    <h3>{t('settings.about')}</h3>
+                    <p>Інформація про ідею, команду, підтримку та FAQ.</p>
+                  </div>
+                  <span className="settings-pro-arrow">→</span>
+                </button>
 
-                    <div className="language-switcher">
+                <button
+                  type="button"
+                  className="settings-pro-card"
+                  onClick={() => setView('security')}
+                >
+                  <div className="settings-pro-icon red">🔐</div>
+                  <div>
+                    <h3>Security &amp; Delete Account</h3>
+                    <p>Зміна пароля, email та видалення акаунта.</p>
+                  </div>
+                  <span className="settings-pro-arrow">→</span>
+                </button>
+
+                <button type="button" className="settings-pro-card">
+                  <div className="settings-pro-icon pink">💘</div>
+                  <div>
+                    <h3>{t('settings.matchHistory')}</h3>
+                    <p>Перегляд попередніх метчів і сумісності.</p>
+                  </div>
+                  <span className="settings-pro-arrow">→</span>
+                </button>
+
+                <div className="settings-pro-card settings-pro-control-card">
+                  <div className="settings-pro-icon violet">🌐</div>
+                  <div className="settings-pro-control-content">
+                    <h3>{t('settings.language')}</h3>
+                    <p>Обери мову інтерфейсу.</p>
+
+                    <div className="settings-pro-language">
                       <button
                         type="button"
-                        className={`lang-btn ${i18n.language === 'en' ? 'active' : ''}`}
+                        className={`settings-pro-chip ${
+                          i18n.language === 'en' ? 'active' : ''
+                        }`}
                         onClick={() => changeLanguage('en')}
                       >
                         EN
@@ -460,21 +503,33 @@ function App() {
 
                       <button
                         type="button"
-                        className={`lang-btn ${i18n.language === 'ua' ? 'active' : ''}`}
+                        className={`settings-pro-chip ${
+                          i18n.language === 'ua' ? 'active' : ''
+                        }`}
                         onClick={() => changeLanguage('ua')}
                       >
                         UA
                       </button>
                     </div>
                   </div>
+                </div>
 
-                  <div className="settings-item settings-theme-row">
-                    <span>
+                <div className="settings-pro-card settings-pro-control-card">
+                  <div className="settings-pro-icon teal">
+                    {isLight ? '🌙' : '☀️'}
+                  </div>
+
+                  <div className="settings-pro-control-content">
+                    <h3>
                       {isLight ? t('settings.themeDark') : t('settings.themeLight')}
-                    </span>
+                    </h3>
+                    <p>
+                      Перемикай тему для комфортної роботи вдень або ввечері.
+                    </p>
 
                     <button
-                      className="theme-toggle-btn"
+                      type="button"
+                      className="settings-pro-primary-btn"
                       onClick={() => setIsLight(prev => !prev)}
                     >
                       {isLight
@@ -482,16 +537,20 @@ function App() {
                         : t('settings.switchToLight')}
                     </button>
                   </div>
-
-                  <button
-                    type="button"
-                    className="settings-item logout-item"
-                    onClick={handleLogout}
-                  >
-                    <span>{t('settings.logout')}</span>
-                  </button>
                 </div>
-              </div>
+
+                <button
+                  type="button"
+                  className="settings-pro-card settings-pro-danger"
+                  onClick={handleLogout}
+                >
+                  <div className="settings-pro-icon danger">🚪</div>
+                  <div>
+                    <h3>{t('settings.logout')}</h3>
+                    <p>Вийти з поточного акаунта RoomMate.</p>
+                  </div>
+                </button>
+              </section>
             </div>
           )}
 

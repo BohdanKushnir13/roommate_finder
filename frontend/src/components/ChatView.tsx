@@ -1,7 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { UserProfile, ChatThread, ChatMessage } from '../data/types';
-import { SwipeCard } from './SwipeCard';
-import SwipeButtons from './SwipeButtons';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChatThread, UserProfile } from '../data/types';
 import './ChatView.css';
 
 interface Props {
@@ -15,22 +13,125 @@ interface Props {
   onDeleteMessage: (messageId: string) => void;
 }
 
-const ChatView: React.FC<Props> = ({ threads, users, swipeUsers, onSwipe, onSendMessage, onlineUsers = [], onReadMessages, onDeleteMessage}) => {
-  const [activeThread, setActiveThread] = useState<string | null>(threads[0]?.userId ?? null);
+const MY_BUDGET = {
+  min: 8000,
+  max: 15000,
+};
+
+const MY_DEALBREAKERS = ['Smoking', 'Pet Allergy'];
+
+const getCompatibilityLevel = (score?: number) => {
+  const value = score ?? 0;
+
+  if (value >= 85) return 'Дуже висока сумісність';
+  if (value >= 70) return 'Хороша сумісність';
+  if (value >= 50) return 'Середня сумісність';
+
+  return 'Потрібно більше перевірити';
+};
+
+const getBudgetMatchText = (user: UserProfile) => {
+  const overlapStart = Math.max(MY_BUDGET.min, user.budget.min);
+  const overlapEnd = Math.min(MY_BUDGET.max, user.budget.max);
+
+  if (overlapStart <= overlapEnd) {
+    return `Бюджет перетинається: ${overlapStart.toLocaleString()}–${overlapEnd.toLocaleString()} грн`;
+  }
+
+  return 'Бюджет не повністю збігається';
+};
+
+const getMatchedQualities = (user: UserProfile) => {
+  const qualities: string[] = [];
+
+  if (user.districts.length > 0) {
+    qualities.push(`Район: ${user.districts.slice(0, 2).join(', ')}`);
+  }
+
+  qualities.push(getBudgetMatchText(user));
+
+  if (user.hasPet) {
+    qualities.push('Готовий/готова жити з тваринами');
+  } else {
+    qualities.push('Без домашніх тварин');
+  }
+
+  if (user.compatibility?.cleanliness && user.compatibility.cleanliness >= 70) {
+    qualities.push('Висока охайність');
+  }
+
+  if (user.compatibility?.noise && user.compatibility.noise <= 45) {
+    qualities.push('Спокійна атмосфера');
+  }
+
+  if (user.compatibility?.schedule && user.compatibility.schedule >= 60) {
+    qualities.push('Схожий графік');
+  }
+
+  if (user.compatibility?.social && user.compatibility.social >= 60) {
+    qualities.push('Комфортний рівень соціальності');
+  }
+
+  return qualities;
+};
+
+const getPossibleRedFlags = (user: UserProfile) => {
+  const redFlags: string[] = [];
+
+  user.dealbreakers.forEach(flag => {
+    if (MY_DEALBREAKERS.includes(flag)) {
+      redFlags.push(flag);
+    }
+  });
+
+  if (user.hasPet && MY_DEALBREAKERS.includes('Pet Allergy')) {
+    redFlags.push('Можливий конфлікт: тварина + алергія');
+  }
+
+  if (user.compatibility?.noise && user.compatibility.noise > 75) {
+    redFlags.push('Може бути шумно');
+  }
+
+  if (user.compatibility?.social && user.compatibility.social > 80) {
+    redFlags.push('Дуже соціальний стиль життя');
+  }
+
+  return Array.from(new Set(redFlags));
+};
+
+const ChatView: React.FC<Props> = ({
+  threads,
+  users,
+  onSendMessage,
+  onlineUsers = [],
+  onReadMessages,
+  onDeleteMessage,
+}) => {
+  const [activeThread, setActiveThread] = useState<string | null>(
+    threads[0]?.userId ?? null
+  );
+
   const [input, setInput] = useState('');
-
   const [contextMenuMsgId, setContextMenuMsgId] = useState<string | null>(null);
-
-  useEffect(() => {
-    const handleClickOutside = () => setContextMenuMsgId(null);
-    window.addEventListener('click', handleClickOutside);
-    return () => window.removeEventListener('click', handleClickOutside);
-  }, []);
 
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  const getUserById = (id: string) => users.find(u => u.id === id);
-  const activeMessages = threads.find(t => t.userId === activeThread)?.messages ?? [];
+  const getUserById = (id: string) => users.find(user => user.id === id);
+
+  const activeThreadData = threads.find(thread => thread.userId === activeThread);
+  const activeMessages = activeThreadData?.messages ?? [];
+  const activeUser = activeThread ? getUserById(activeThread) : null;
+
+  const matchedQualities = activeUser ? getMatchedQualities(activeUser) : [];
+  const possibleRedFlags = activeUser ? getPossibleRedFlags(activeUser) : [];
+
+  useEffect(() => {
+    const handleClickOutside = () => setContextMenuMsgId(null);
+
+    window.addEventListener('click', handleClickOutside);
+
+    return () => window.removeEventListener('click', handleClickOutside);
+  }, []);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -40,40 +141,62 @@ const ChatView: React.FC<Props> = ({ threads, users, swipeUsers, onSwipe, onSend
     if (activeThread) {
       onReadMessages(activeThread);
     }
-  }, [activeThread, activeMessages.length]);
+  }, [activeThread, activeMessages.length, onReadMessages]);
+
+  useEffect(() => {
+    if (!activeThread && threads.length > 0) {
+      setActiveThread(threads[0].userId);
+    }
+  }, [threads, activeThread]);
 
   const handleSend = () => {
     if (!input.trim() || !activeThread) return;
+
     onSendMessage(activeThread, input.trim());
     setInput('');
   };
 
-  const formatMessageTime = (d: Date) => {
-    return d.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+  const formatMessageTime = (date: Date) => {
+    return date.toLocaleTimeString('uk-UA', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
   };
 
-  const getDateLabel = (d: Date) => {
+  const getDateLabel = (date: Date) => {
     const today = new Date();
+
     const yesterday = new Date(today);
     yesterday.setDate(yesterday.getDate() - 1);
 
-    if (d.toDateString() === today.toDateString()) return 'Сьогодні';
-    if (d.toDateString() === yesterday.toDateString()) return 'Вчора';
-    return d.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' });
+    if (date.toDateString() === today.toDateString()) return 'Сьогодні';
+    if (date.toDateString() === yesterday.toDateString()) return 'Вчора';
+
+    return date.toLocaleDateString('uk-UA', {
+      day: 'numeric',
+      month: 'long',
+    });
   };
 
-  const formatThreadTime = (d: Date) => {
+  const formatThreadTime = (date: Date) => {
     const today = new Date();
-    if (d.toDateString() === today.toDateString()) return formatMessageTime(d);
-    return getDateLabel(d);
+
+    if (date.toDateString() === today.toDateString()) {
+      return formatMessageTime(date);
+    }
+
+    return getDateLabel(date);
   };
 
   return (
     <div className="chat-layout">
-      {/* ЛІВА КОЛОНКА — список чатів */}
-      <div className="chat-list-col">
+      <aside className="chat-list-col">
         <div className="chat-list-header">
-          <h2>Чати</h2>
+          <div>
+            <span className="chat-kicker">RoomMate messages</span>
+            <h2>Чати</h2>
+          </div>
+
           <span className="chat-count">{threads.length}</span>
         </div>
 
@@ -84,168 +207,292 @@ const ChatView: React.FC<Props> = ({ threads, users, swipeUsers, onSwipe, onSend
         <div className="chat-threads">
           {threads.map(thread => {
             const user = getUserById(thread.userId);
+
             if (!user) return null;
+
             const last = thread.messages[thread.messages.length - 1];
             const isActive = activeThread === thread.userId;
-            const unreadCount = thread.messages.filter(msg => msg.senderId !== 'me' && !msg.isRead).length;
+
+            const unreadCount = thread.messages.filter(
+              message => message.senderId !== 'me' && !message.isRead
+            ).length;
+
             return (
-              <div
+              <button
+                type="button"
                 key={thread.userId}
                 className={`chat-thread-item ${isActive ? 'active' : ''}`}
                 onClick={() => setActiveThread(thread.userId)}
               >
                 <div className="thread-avatar-wrap">
-                  <img src={user.avatarUrl} alt={user.name} className="thread-avatar" />
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.name}
+                    className="thread-avatar"
+                  />
+
                   {onlineUsers.includes(thread.userId) && (
-                      <span className="thread-online-dot" />
+                    <span className="thread-online-dot" />
                   )}
                 </div>
+
                 <div className="thread-info">
                   <div className="thread-top">
                     <span className="thread-name">{user.name}</span>
+
                     <div className="thread-meta">
-                      <span className="thread-time">{last ? formatThreadTime(last.timestamp) : 'Новий'}</span>
+                      <span className="thread-time">
+                        {last ? formatThreadTime(last.timestamp) : 'Новий'}
+                      </span>
+
                       {unreadCount > 0 && (
-                          <span className="thread-unread-badge">{unreadCount}</span>
+                        <span className="thread-unread-badge">
+                          {unreadCount}
+                        </span>
                       )}
                     </div>
                   </div>
+
                   <p className="thread-last">
                     {last ? (
-                        <>{last.senderId === 'me' ? 'Ти: ' : ''}{last.text}</>
+                      <>
+                        {last.senderId === 'me' ? 'Ти: ' : ''}
+                        {last.text}
+                      </>
                     ) : (
-                        <span style={{ fontStyle: 'italic', color: 'gray' }}>Немає повідомлень</span>
+                      <span>Немає повідомлень</span>
                     )}
                   </p>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
-      </div>
+      </aside>
 
-      {/* ПРАВА КОЛОНКА — чат + свайп */}
-      <div className="chat-right-col">
-        {activeThread ? (
+      <main className="chat-right-col">
+        {activeThread && activeUser ? (
           <>
-            {/* Хедер активного чату */}
-            {(() => {
-              const u = getUserById(activeThread);
-              return u ? (
-                <div className="chat-room-header">
-                  <img src={u.avatarUrl} alt={u.name} className="chat-room-avatar" />
-                  <div>
-                    <div className="chat-room-name">{u.name}, {u.age}</div>
-                    <div className={`chat-room-status ${onlineUsers.includes(activeThread) ? 'is-online' : 'is-offline'}`}>
-                      {onlineUsers.includes(activeThread) ? '🟢 онлайн' : '⚪ офлайн'}
-                    </div>
-                  </div>
-                </div>
-              ) : null;
-            })()}
+            <div className="chat-room-header">
+              <img
+                src={activeUser.avatarUrl}
+                alt={activeUser.name}
+                className="chat-room-avatar"
+              />
 
-            {/* Повідомлення */}
+              <div>
+                <div className="chat-room-name">
+                  {activeUser.name}, {activeUser.age}
+                </div>
+
+                <div
+                  className={`chat-room-status ${
+                    onlineUsers.includes(activeThread)
+                      ? 'is-online'
+                      : 'is-offline'
+                  }`}
+                >
+                  {onlineUsers.includes(activeThread) ? 'онлайн' : 'офлайн'}
+                </div>
+              </div>
+            </div>
+
             <div className="chat-messages">
-              {activeMessages.map((msg, index) => {
-                const prevMsg = activeMessages[index - 1];
+              {activeMessages.map((message, index) => {
+                const prevMessage = activeMessages[index - 1];
+
                 const showDateSeparator =
-                    index === 0 ||
-                    msg.timestamp.toDateString() !== prevMsg.timestamp.toDateString();
+                  index === 0 ||
+                  message.timestamp.toDateString() !==
+                    prevMessage.timestamp.toDateString();
 
                 return (
-                    <React.Fragment key={msg.id}>
-                      {/* Розділювач по датах */}
-                      {showDateSeparator && (
-                          <div className="chat-date-separator" >
-                            {getDateLabel(msg.timestamp)}
-                          </div>
+                  <React.Fragment key={message.id}>
+                    {showDateSeparator && (
+                      <div className="chat-date-separator">
+                        {getDateLabel(message.timestamp)}
+                      </div>
+                    )}
+
+                    <div
+                      className={`chat-bubble-wrap ${
+                        message.senderId === 'me' ? 'me' : 'them'
+                      }`}
+                    >
+                      {message.senderId !== 'me' && (
+                        <img
+                          src={activeUser.avatarUrl}
+                          className="bubble-avatar"
+                          alt=""
+                        />
                       )}
 
-                      {/* Сама бульбашка повідомлення */}
                       <div
-                          className={`chat-bubble-wrap ${msg.senderId === 'me' ? 'me' : 'them'}`}
+                        className={`chat-bubble ${
+                          message.senderId === 'me'
+                            ? 'bubble-me'
+                            : 'bubble-them'
+                        }`}
+                        onContextMenu={event => {
+                          if (message.senderId === 'me') {
+                            event.preventDefault();
+                            setContextMenuMsgId(message.id);
+                          }
+                        }}
                       >
-                        {msg.senderId !== 'me' && (
-                            <img
-                                src={getUserById(msg.senderId)?.avatarUrl}
-                                className="bubble-avatar"
-                                alt=""
-                            />
-                        )}
-                        <div
-                            className={`chat-bubble ${msg.senderId === 'me' ? 'bubble-me' : 'bubble-them'}`}
-                            onContextMenu={(e) => {
-                              if (msg.senderId === 'me') {
-                                e.preventDefault(); // Забороняємо стандартне меню браузера
-                                setContextMenuMsgId(msg.id); // Відкриваємо наше меню
-                              }
-                            }}
-                        >
-                          <p>{msg.text}</p>
-                          <span className="bubble-time">
-                            {formatMessageTime(msg.timestamp)}
-                            {msg.senderId === 'me' && (
-                                <span style={{ marginLeft: '4px', color: msg.isRead ? '#000000' : '#ffffff' }}>
-                                  {msg.isRead ? '✓✓' : '✓'}
-                                </span>
-                            )}
-                          </span>
+                        <p>{message.text}</p>
 
-                          {/* Кнопка видалення (з'являється тільки для цього повідомлення) */}
-                          {contextMenuMsgId === msg.id && (
-                              <div
-                                  className="message-context-menu"
-                                  onClick={() => onDeleteMessage(msg.id)}
-                              >
-                                🗑 Видалити
-                              </div>
+                        <span className="bubble-time">
+                          {formatMessageTime(message.timestamp)}
+
+                          {message.senderId === 'me' && (
+                            <span className="bubble-read-status">
+                              {message.isRead ? '✓✓' : '✓'}
+                            </span>
                           )}
-                        </div>
+                        </span>
+
+                        {contextMenuMsgId === message.id && (
+                          <button
+                            type="button"
+                            className="message-context-menu"
+                            onClick={() => onDeleteMessage(message.id)}
+                          >
+                            🗑 Видалити
+                          </button>
+                        )}
                       </div>
-                    </React.Fragment>
+                    </div>
+                  </React.Fragment>
                 );
               })}
+
               <div ref={bottomRef} />
             </div>
 
-            {/* Поле вводу */}
             <div className="chat-input-row">
               <input
                 className="chat-input"
                 value={input}
-                onChange={e => setInput(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && handleSend()}
+                onChange={event => setInput(event.target.value)}
+                onKeyDown={event => event.key === 'Enter' && handleSend()}
                 placeholder="Написати повідомлення..."
               />
-              <button className="chat-send-btn" onClick={handleSend}>➤</button>
+
+              <button
+                type="button"
+                className="chat-send-btn"
+                onClick={handleSend}
+              >
+                ➤
+              </button>
             </div>
           </>
         ) : (
           <div className="chat-empty">Виберіть чат зліва</div>
         )}
-      </div>
+      </main>
 
-      {/* ПРАВА КРАЙНЯ КОЛОНКА — свайп картки (тільки десктоп) */}
-      <div className="chat-swipe-col">
-        <div className="chat-swipe-label">Продовжити пошук</div>
-        {swipeUsers.length > 0 ? (
-          <>
-            <div className="chat-card-stack">
-              <SwipeCard
-                key={swipeUsers[0].id}
-                user={swipeUsers[0]}
-                onSwipe={onSwipe}
+      <aside className="chat-profile-col">
+        {activeUser ? (
+          <div className="chat-profile-card">
+            <div className="chat-profile-hero">
+              <img
+                src={activeUser.avatarUrl}
+                alt={activeUser.name}
+                className="chat-profile-avatar"
               />
+
+              <div>
+                <h3>
+                  {activeUser.name}, {activeUser.age}
+                </h3>
+
+                <span
+                  className={`chat-profile-online ${
+                    onlineUsers.includes(activeUser.id) ? 'online' : ''
+                  }`}
+                >
+                  {onlineUsers.includes(activeUser.id) ? 'онлайн' : 'офлайн'}
+                </span>
+              </div>
             </div>
-            <SwipeButtons
-              onSwipeLeft={() => onSwipe('left')}
-              onSwipeRight={() => onSwipe('right')}
-            />
-          </>
+
+            <div className="compatibility-card">
+              <div className="compatibility-top">
+                <span>Сумісність</span>
+                <strong>{activeUser.compatibilityScore ?? 0}%</strong>
+              </div>
+
+              <div className="compatibility-bar">
+                <div
+                  style={{
+                    width: `${activeUser.compatibilityScore ?? 0}%`,
+                  }}
+                />
+              </div>
+
+              <p>{getCompatibilityLevel(activeUser.compatibilityScore)}</p>
+            </div>
+
+            <div className="chat-profile-section">
+              <h4>Що співпало</h4>
+
+              <div className="match-quality-list">
+                {matchedQualities.map(item => (
+                  <span key={item} className="match-quality-chip">
+                    ✓ {item}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="chat-profile-section">
+              <h4>Можливі red flags</h4>
+
+              {possibleRedFlags.length > 0 ? (
+                <div className="red-flag-list">
+                  {possibleRedFlags.map(flag => (
+                    <span key={flag} className="red-flag-chip">
+                      ⚠ {flag}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="safe-text">Критичних збігів red flags не знайдено.</p>
+              )}
+            </div>
+
+            <div className="chat-profile-section">
+              <h4>Райони</h4>
+
+              <div className="profile-small-tags">
+                {activeUser.districts.map(district => (
+                  <span key={district}>{district}</span>
+                ))}
+              </div>
+            </div>
+
+            <div className="chat-profile-section">
+              <h4>Бюджет</h4>
+
+              <p className="profile-info-line">
+                {activeUser.budget.min.toLocaleString()}–
+                {activeUser.budget.max.toLocaleString()} грн
+              </p>
+            </div>
+
+            <div className="chat-profile-section">
+              <h4>Про людину</h4>
+              <p className="profile-bio-text">{activeUser.bio}</p>
+            </div>
+          </div>
         ) : (
-          <div className="chat-no-more">Більше немає</div>
+          <div className="chat-profile-empty">
+            Обери чат, щоб побачити профіль.
+          </div>
         )}
-      </div>
+      </aside>
     </div>
   );
 };

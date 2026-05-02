@@ -19,22 +19,25 @@ interface CarouselPhoto {
   label: string;
   type: 'saved' | 'selected';
   photoId?: string;
+  fileName?: string;
 }
 
+const MAX_HOUSING_PHOTOS = 10;
+
 const DEFAULT_FORM: HousingListingInput = {
-  housing_type: 'apartment',
+  title: '',
+  type: 'apartment',
   district: 'Франківський',
-  approx_location: '',
-  exact_address: '',
-  area_m2: undefined,
-  rooms_count: undefined,
+  area: undefined,
+  rooms: undefined,
   floor: undefined,
-  price_month: undefined,
-  utilities_price: undefined,
+  price: undefined,
+  utilities: undefined,
+  approximate_address: '',
+  exact_address: '',
+  is_exact_address_visible: false,
   description: '',
   rules: '',
-  pets_allowed: false,
-  is_active: true,
 };
 
 const DISTRICTS = [
@@ -70,6 +73,8 @@ const HousingForm: React.FC<HousingFormProps> = ({
   const [previewPhoto, setPreviewPhoto] = useState<CarouselPhoto | null>(null);
 
   const [isEditingHousing, setIsEditingHousing] = useState(false);
+  const [isTypeDropdownOpen, setIsTypeDropdownOpen] = useState(false);
+  const [isDistrictDropdownOpen, setIsDistrictDropdownOpen] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [switching, setSwitching] = useState(false);
@@ -93,25 +98,26 @@ const HousingForm: React.FC<HousingFormProps> = ({
   }, [selectedPhotoPreviews]);
 
   const carouselPhotos: CarouselPhoto[] = useMemo(() => {
-    const saved: CarouselPhoto[] = photos
-      .filter(photo => Boolean(photo.signedUrl))
-      .map((photo, index) => ({
-        id: photo.id,
-        src: photo.signedUrl as string,
-        label: `Збережене фото ${index + 1}`,
-        type: 'saved',
-        photoId: photo.id,
-      }));
+    const saved: CarouselPhoto[] = photos.map((photo, index) => ({
+      id: photo.id,
+      src: photo.url,
+      label: `Збережене фото ${index + 1}`,
+      type: 'saved',
+      photoId: photo.id,
+    }));
 
     const selected: CarouselPhoto[] = selectedPhotoPreviews.map((item, index) => ({
       id: `${item.file.name}-${index}`,
       src: item.url,
       label: `Нове фото ${index + 1}`,
       type: 'selected',
+      fileName: item.file.name,
     }));
 
     return [...saved, ...selected];
   }, [photos, selectedPhotoPreviews]);
+
+  const activePhoto = carouselPhotos[activePhotoIndex];
 
   useEffect(() => {
     if (activePhotoIndex >= carouselPhotos.length) {
@@ -119,19 +125,11 @@ const HousingForm: React.FC<HousingFormProps> = ({
     }
   }, [carouselPhotos.length, activePhotoIndex]);
 
-  const activePhoto = carouselPhotos[activePhotoIndex];
-
-  const nextPhoto = () => {
-    if (carouselPhotos.length <= 1) return;
-    setActivePhotoIndex(prev => (prev + 1) % carouselPhotos.length);
-  };
-
-  const prevPhoto = () => {
-    if (carouselPhotos.length <= 1) return;
-    setActivePhotoIndex(prev =>
-      prev === 0 ? carouselPhotos.length - 1 : prev - 1
-    );
-  };
+  useEffect(() => {
+    if (housingStatus === 'has_flat') {
+      loadMyHousing();
+    }
+  }, [housingStatus]);
 
   const updateField = <K extends keyof HousingListingInput>(
     key: K,
@@ -147,19 +145,19 @@ const HousingForm: React.FC<HousingFormProps> = ({
     setListingId(listing.id);
 
     setForm({
-      housing_type: listing.housing_type,
-      district: listing.district,
-      approx_location: listing.approx_location ?? '',
-      exact_address: listing.exact_address ?? '',
-      area_m2: listing.area_m2 ?? undefined,
-      rooms_count: listing.rooms_count ?? undefined,
+      title: listing.title ?? '',
+      type: listing.type ?? 'apartment',
+      district: listing.district ?? 'Франківський',
+      area: listing.area ?? undefined,
+      rooms: listing.rooms ?? undefined,
       floor: listing.floor ?? undefined,
-      price_month: listing.price_month ?? undefined,
-      utilities_price: listing.utilities_price ?? undefined,
+      price: listing.price ?? undefined,
+      utilities: listing.utilities ?? undefined,
+      approximate_address: listing.approximate_address ?? '',
+      exact_address: listing.exact_address ?? '',
+      is_exact_address_visible: listing.is_exact_address_visible ?? false,
       description: listing.description ?? '',
       rules: listing.rules ?? '',
-      pets_allowed: listing.pets_allowed ?? false,
-      is_active: listing.is_active ?? true,
     });
   };
 
@@ -176,12 +174,14 @@ const HousingForm: React.FC<HousingFormProps> = ({
         const existingPhotos = await housingService.getMyHousingPhotos(listing.id);
 
         setPhotos(existingPhotos);
+        setSelectedFiles([]);
         setActivePhotoIndex(0);
         setIsEditingHousing(false);
       } else {
         setListingId(null);
         setForm(DEFAULT_FORM);
         setPhotos([]);
+        setSelectedFiles([]);
         setActivePhotoIndex(0);
         setIsEditingHousing(true);
       }
@@ -192,11 +192,18 @@ const HousingForm: React.FC<HousingFormProps> = ({
     }
   };
 
-  useEffect(() => {
-    if (housingStatus === 'has_flat') {
-      loadMyHousing();
-    }
-  }, [housingStatus]);
+  const nextPhoto = () => {
+    if (carouselPhotos.length <= 1) return;
+    setActivePhotoIndex(prev => (prev + 1) % carouselPhotos.length);
+  };
+
+  const prevPhoto = () => {
+    if (carouselPhotos.length <= 1) return;
+
+    setActivePhotoIndex(prev =>
+      prev === 0 ? carouselPhotos.length - 1 : prev - 1
+    );
+  };
 
   const requestStatusChange = async (status: HousingStatus) => {
     setMessage('');
@@ -232,13 +239,15 @@ const HousingForm: React.FC<HousingFormProps> = ({
         );
 
         setPhotos(existingPhotos);
+        setSelectedFiles([]);
         setActivePhotoIndex(0);
         setIsEditingHousing(false);
-        setMessage('Режим “Маю житло” активовано. Старі дані житла відновлено ✅');
+        setMessage('Режим “Маю житло” активовано. Дані житла відновлено ✅');
       } else {
         setForm(DEFAULT_FORM);
         setListingId(null);
         setPhotos([]);
+        setSelectedFiles([]);
         setActivePhotoIndex(0);
         setIsEditingHousing(true);
         setMessage('Режим “Маю житло” активовано. Заповни дані житла.');
@@ -265,7 +274,7 @@ const HousingForm: React.FC<HousingFormProps> = ({
       setIsEditingHousing(false);
 
       setMessage(
-        'Ти перейшла в режим “Шукаю житло”. Дані житла збережені, але приховані з пошуку ✅'
+        'Ти перейшла в режим “Шукаю житло”. Дані житла залишаються збереженими ✅'
       );
     } catch (err: any) {
       setError(err.message || 'Не вдалося перейти в режим “Шукаю житло”.');
@@ -279,6 +288,16 @@ const HousingForm: React.FC<HousingFormProps> = ({
 
     setError('');
     setMessage('');
+
+    if (!files.length) return;
+
+    const totalAfterAdd = photos.length + selectedFiles.length + files.length;
+
+    if (totalAfterAdd > MAX_HOUSING_PHOTOS) {
+      setError(`Можна додати максимум ${MAX_HOUSING_PHOTOS} фото житла.`);
+      e.target.value = '';
+      return;
+    }
 
     const validFiles = files.filter(file => {
       if (!file.type.startsWith('image/')) {
@@ -296,29 +315,41 @@ const HousingForm: React.FC<HousingFormProps> = ({
 
     setSelectedFiles(prev => [...prev, ...validFiles]);
 
-    if (photos.length === 0 && validFiles.length > 0) {
+    if (carouselPhotos.length === 0 && validFiles.length > 0) {
       setActivePhotoIndex(0);
     }
+
+    e.target.value = '';
   };
 
   const removeSelectedFile = (fileName: string) => {
     setSelectedFiles(prev => prev.filter(file => file.name !== fileName));
+    setMessage('');
+    setError('');
   };
 
   const validateForm = () => {
+    if (!form.type) throw new Error('Оберіть тип житла.');
     if (!form.district) throw new Error('Оберіть район житла.');
-    if (!form.housing_type) throw new Error('Оберіть тип житла.');
 
-    if (!form.price_month || form.price_month <= 0) {
+    if (!form.price || form.price <= 0) {
       throw new Error('Вкажіть коректну ціну за місяць.');
     }
 
-    if (!form.area_m2 || form.area_m2 <= 0) {
+    if (!form.area || form.area <= 0) {
       throw new Error('Вкажіть площу житла.');
     }
 
-    if (!form.rooms_count || form.rooms_count <= 0) {
+    if (!form.rooms || form.rooms <= 0) {
       throw new Error('Вкажіть кількість кімнат.');
+    }
+
+    if (!form.approximate_address?.trim()) {
+      throw new Error('Вкажіть приблизну адресу.');
+    }
+
+    if (!form.exact_address?.trim()) {
+      throw new Error('Вкажіть точну адресу. Вона не буде показана всім.');
     }
 
     if (!form.description?.trim()) {
@@ -362,6 +393,9 @@ const HousingForm: React.FC<HousingFormProps> = ({
   const handleDeletePhoto = async (photoId: string) => {
     if (!listingId) return;
 
+    const confirmDelete = window.confirm('Видалити це фото житла?');
+    if (!confirmDelete) return;
+
     setError('');
     setMessage('');
 
@@ -372,7 +406,7 @@ const HousingForm: React.FC<HousingFormProps> = ({
 
       setPhotos(updatedPhotos);
       setActivePhotoIndex(0);
-      setMessage('Фото видалено.');
+      setMessage('Фото видалено ✅');
     } catch (err: any) {
       setError(err.message || 'Не вдалося видалити фото.');
     }
@@ -406,6 +440,16 @@ const HousingForm: React.FC<HousingFormProps> = ({
               type="button"
               className="housing-carousel-delete"
               onClick={() => handleDeletePhoto(activePhoto.photoId!)}
+            >
+              ✕
+            </button>
+          )}
+
+          {allowDelete && activePhoto.type === 'selected' && activePhoto.fileName && (
+            <button
+              type="button"
+              className="housing-carousel-delete"
+              onClick={() => removeSelectedFile(activePhoto.fileName!)}
             >
               ✕
             </button>
@@ -447,6 +491,94 @@ const HousingForm: React.FC<HousingFormProps> = ({
             ))}
           </div>
         )}
+      </div>
+    );
+  };
+
+  const renderHousingTypeDropdown = () => {
+    return (
+      <div className="housing-field">
+        <span>Тип житла</span>
+
+        <div className="housing-custom-select">
+          <button
+            type="button"
+            className={`housing-custom-select-btn ${isTypeDropdownOpen ? 'open' : ''}`}
+            onClick={() => {
+              setIsTypeDropdownOpen(prev => !prev);
+              setIsDistrictDropdownOpen(false);
+            }}
+          >
+            <span>{getHousingTypeLabel(form.type)}</span>
+            <span className="housing-custom-select-arrow">
+              {isTypeDropdownOpen ? '⌃' : '⌄'}
+            </span>
+          </button>
+
+          {isTypeDropdownOpen && (
+            <div className="housing-custom-select-menu">
+              {HOUSING_TYPES.map(type => (
+                <button
+                  type="button"
+                  key={type.value}
+                  className={`housing-custom-select-option ${
+                    form.type === type.value ? 'active' : ''
+                  }`}
+                  onClick={() => {
+                    updateField('type', type.value);
+                    setIsTypeDropdownOpen(false);
+                  }}
+                >
+                  {type.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const renderDistrictDropdown = () => {
+    return (
+      <div className="housing-field">
+        <span>Район</span>
+
+        <div className="housing-custom-select">
+          <button
+            type="button"
+            className={`housing-custom-select-btn ${isDistrictDropdownOpen ? 'open' : ''}`}
+            onClick={() => {
+              setIsDistrictDropdownOpen(prev => !prev);
+              setIsTypeDropdownOpen(false);
+            }}
+          >
+            <span>{form.district || 'Оберіть район'}</span>
+            <span className="housing-custom-select-arrow">
+              {isDistrictDropdownOpen ? '⌃' : '⌄'}
+            </span>
+          </button>
+
+          {isDistrictDropdownOpen && (
+            <div className="housing-custom-select-menu">
+              {DISTRICTS.map(district => (
+                <button
+                  type="button"
+                  key={district}
+                  className={`housing-custom-select-option ${
+                    form.district === district ? 'active' : ''
+                  }`}
+                  onClick={() => {
+                    updateField('district', district);
+                    setIsDistrictDropdownOpen(false);
+                  }}
+                >
+                  {district}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     );
   };
@@ -493,8 +625,8 @@ const HousingForm: React.FC<HousingFormProps> = ({
         <div className="housing-confirm-box">
           <h4>Приховати житло з пошуку?</h4>
           <p>
-            Дані житла та фото не будуть видалені. Вони просто стануть
-            неактивними й не показуватимуться іншим користувачам.
+            Дані житла та фото не будуть видалені. Ти просто перейдеш у режим
+            “Шукаю житло”.
           </p>
 
           <div className="housing-confirm-actions">
@@ -513,7 +645,7 @@ const HousingForm: React.FC<HousingFormProps> = ({
               onClick={confirmSwitchToLooking}
               disabled={switching}
             >
-              {switching ? 'Зміна...' : 'Так, приховати'}
+              {switching ? 'Зміна...' : 'Так, перейти'}
             </button>
           </div>
         </div>
@@ -536,11 +668,11 @@ const HousingForm: React.FC<HousingFormProps> = ({
             <div>
               <span className="housing-view-badge">Активне житло</span>
               <h3>
-                {getHousingTypeLabel(form.housing_type)} · {form.district}
+                {form.title?.trim() ||
+                  `${getHousingTypeLabel(form.type)} · ${form.district}`}
               </h3>
               <p>
-                {form.area_m2} м² · {form.rooms_count} кімн. ·{' '}
-                {form.price_month} грн/міс
+                {form.area} м² · {form.rooms} кімн. · {form.price} грн/міс
               </p>
             </div>
           </div>
@@ -556,7 +688,7 @@ const HousingForm: React.FC<HousingFormProps> = ({
           <div className="housing-view-details">
             <div>
               <span>Тип</span>
-              <strong>{getHousingTypeLabel(form.housing_type)}</strong>
+              <strong>{getHousingTypeLabel(form.type)}</strong>
             </div>
 
             <div>
@@ -566,12 +698,12 @@ const HousingForm: React.FC<HousingFormProps> = ({
 
             <div>
               <span>Площа</span>
-              <strong>{form.area_m2} м²</strong>
+              <strong>{form.area} м²</strong>
             </div>
 
             <div>
               <span>Кімнати</span>
-              <strong>{form.rooms_count}</strong>
+              <strong>{form.rooms}</strong>
             </div>
 
             <div>
@@ -581,28 +713,29 @@ const HousingForm: React.FC<HousingFormProps> = ({
 
             <div>
               <span>Ціна</span>
-              <strong>{form.price_month} грн</strong>
+              <strong>{form.price} грн</strong>
             </div>
 
             <div>
               <span>Комунальні</span>
               <strong>
-                {form.utilities_price ? `${form.utilities_price} грн` : 'Не вказано'}
+                {form.utilities ? `${form.utilities} грн` : 'Не вказано'}
               </strong>
-            </div>
-
-            <div>
-              <span>Тварини</span>
-              <strong>{form.pets_allowed ? 'Можна' : 'Не вказано / не можна'}</strong>
             </div>
           </div>
 
-          {form.approx_location && (
-            <div className="housing-view-section">
-              <span>Приблизна локація</span>
-              <p>{form.approx_location}</p>
-            </div>
-          )}
+          <div className="housing-view-section">
+            <span>📍 Приблизна адреса</span>
+            <p>{form.approximate_address || 'Не вказано'}</p>
+          </div>
+
+          <div className="housing-view-section locked-address">
+            <span>🔒 Точна адреса</span>
+            <p>
+              Приховано від інших користувачів до взаємного метчу, переписки та
+              твоєї згоди.
+            </p>
+          </div>
 
           {form.description && (
             <div className="housing-view-section">
@@ -619,71 +752,53 @@ const HousingForm: React.FC<HousingFormProps> = ({
           )}
 
           <div className="housing-private-note">
-            🔒 Точна адреса та фото житла будуть доступні іншим користувачам
-            тільки після взаємного метчу.
+            🔒 Політика приватності: приблизна адреса може бути видима в анкеті,
+            але точна адреса відкривається тільки після взаємного метчу,
+            переписки та підтвердження власником житла.
           </div>
 
-          <button
-            type="button"
-            className="housing-edit-btn"
-            onClick={() => {
-              setMessage('');
-              setError('');
-              setIsEditingHousing(true);
-            }}
-          >
-            ✏️ Редагувати житло
-          </button>
+          <div className="housing-edit-actions">
+            <button
+              type="button"
+              className="housing-save-btn"
+              onClick={() => {
+                setIsEditingHousing(true);
+                setMessage('');
+                setError('');
+              }}
+            >
+              Редагувати
+            </button>
+          </div>
         </div>
       )}
 
       {housingStatus === 'has_flat' && !loading && !showHousingView && (
         <div className="housing-form">
-          <div className="housing-security-note">
-            🔒 Фото та точна адреса будуть доступні тільки користувачам, з якими
-            у тебе є взаємний метч.
-          </div>
-
           <div className="housing-grid">
             <label className="housing-field">
-              <span>Тип житла</span>
-              <select
-                value={form.housing_type}
-                onChange={(e) =>
-                  updateField('housing_type', e.target.value as HousingType)
-                }
-              >
-                {HOUSING_TYPES.map(type => (
-                  <option key={type.value} value={type.value}>
-                    {type.label}
-                  </option>
-                ))}
-              </select>
+              <span>Назва оголошення</span>
+              <input
+                type="text"
+                value={form.title ?? ''}
+                onChange={(e) => updateField('title', e.target.value)}
+                placeholder="Наприклад: Квартира біля центру"
+              />
             </label>
 
-            <label className="housing-field">
-              <span>Район</span>
-              <select
-                value={form.district}
-                onChange={(e) => updateField('district', e.target.value)}
-              >
-                {DISTRICTS.map(district => (
-                  <option key={district} value={district}>
-                    {district}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {renderHousingTypeDropdown()}
+
+            {renderDistrictDropdown()}
 
             <label className="housing-field">
               <span>Площа, м²</span>
               <input
                 type="number"
                 min="1"
-                value={form.area_m2 ?? ''}
+                value={form.area ?? ''}
                 onChange={(e) =>
                   updateField(
-                    'area_m2',
+                    'area',
                     e.target.value ? Number(e.target.value) : undefined
                   )
                 }
@@ -696,10 +811,10 @@ const HousingForm: React.FC<HousingFormProps> = ({
               <input
                 type="number"
                 min="1"
-                value={form.rooms_count ?? ''}
+                value={form.rooms ?? ''}
                 onChange={(e) =>
                   updateField(
-                    'rooms_count',
+                    'rooms',
                     e.target.value ? Number(e.target.value) : undefined
                   )
                 }
@@ -727,10 +842,10 @@ const HousingForm: React.FC<HousingFormProps> = ({
               <input
                 type="number"
                 min="1"
-                value={form.price_month ?? ''}
+                value={form.price ?? ''}
                 onChange={(e) =>
                   updateField(
-                    'price_month',
+                    'price',
                     e.target.value ? Number(e.target.value) : undefined
                   )
                 }
@@ -743,37 +858,42 @@ const HousingForm: React.FC<HousingFormProps> = ({
               <input
                 type="number"
                 min="0"
-                value={form.utilities_price ?? ''}
+                value={form.utilities ?? ''}
                 onChange={(e) =>
                   updateField(
-                    'utilities_price',
+                    'utilities',
                     e.target.value ? Number(e.target.value) : undefined
                   )
                 }
                 placeholder="Наприклад, 2000"
               />
             </label>
-
-            <label className="housing-field">
-              <span>Приблизна локація</span>
-              <input
-                type="text"
-                value={form.approx_location ?? ''}
-                onChange={(e) => updateField('approx_location', e.target.value)}
-                placeholder="Наприклад, біля Стрийського парку"
-              />
-            </label>
           </div>
 
           <label className="housing-field full">
-            <span>Точна адреса</span>
+            <span>📍 Приблизна адреса</span>
+            <input
+              type="text"
+              value={form.approximate_address ?? ''}
+              onChange={(e) => updateField('approximate_address', e.target.value)}
+              placeholder="Наприклад: Франківський район, біля ТЦ"
+            />
+          </label>
+
+          <label className="housing-field full">
+            <span>🔒 Точна адреса</span>
             <input
               type="text"
               value={form.exact_address ?? ''}
               onChange={(e) => updateField('exact_address', e.target.value)}
-              placeholder="Буде видна тільки після метчу"
+              placeholder="Наприклад: вул. Наукова, 12, кв. 45"
             />
           </label>
+
+          <div className="housing-private-note">
+            🔒 Точна адреса не буде показана в загальному профілі. Її можна буде
+            відкрити тільки після взаємного метчу, переписки та твоєї згоди.
+          </div>
 
           <label className="housing-field full">
             <span>Опис житла</span>
@@ -793,29 +913,31 @@ const HousingForm: React.FC<HousingFormProps> = ({
             />
           </label>
 
-          <label className="housing-checkbox">
-            <input
-              type="checkbox"
-              checked={form.pets_allowed ?? false}
-              onChange={(e) => updateField('pets_allowed', e.target.checked)}
-            />
-            <span>Можна з тваринами</span>
-          </label>
-
           <div className="housing-photo-section">
             <div className="housing-photo-title">
               <span>Фото житла</span>
               <small>
-                До 5MB кожне. Фото видно іншим користувачам тільки після метчу.
+                Додай до {MAX_HOUSING_PHOTOS} фото. Зараз:{' '}
+                {carouselPhotos.length}/{MAX_HOUSING_PHOTOS}.
               </small>
             </div>
 
-            <label className="housing-upload-btn">
-              + Додати фото
+            <label
+              className={`housing-upload-btn ${
+                carouselPhotos.length >= MAX_HOUSING_PHOTOS
+                  ? 'disabled-upload'
+                  : ''
+              }`}
+            >
+              {carouselPhotos.length >= MAX_HOUSING_PHOTOS
+                ? 'Максимум 10 фото'
+                : '+ Додати фото'}
+
               <input
                 type="file"
                 accept="image/*"
                 multiple
+                disabled={carouselPhotos.length >= MAX_HOUSING_PHOTOS}
                 onChange={handleFilesChange}
               />
             </label>
@@ -847,6 +969,7 @@ const HousingForm: React.FC<HousingFormProps> = ({
                   setIsEditingHousing(false);
                   setMessage('');
                   setError('');
+                  loadMyHousing();
                 }}
               >
                 Скасувати
@@ -859,7 +982,11 @@ const HousingForm: React.FC<HousingFormProps> = ({
               onClick={handleSaveHousing}
               disabled={saving}
             >
-              {saving ? 'Збереження...' : 'Зберегти житло'}
+              {saving
+                ? 'Збереження...'
+                : listingId
+                  ? 'Зберегти зміни'
+                  : 'Зберегти житло'}
             </button>
           </div>
         </div>

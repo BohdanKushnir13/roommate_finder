@@ -1,15 +1,73 @@
 /* Preferences.tsx */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { animate } from 'animejs';
 import './Preferences.css';
-import MapPanel from '../components/MapPanel';
 import HousingForm from '../components/HousingForm';
-import { profileService } from '../backend/profileService';
+import MapPanel from '../components/MapPanel';
+import { profileService, ProfilePhoto, PetPhoto } from '../backend/profileService';
 import { housingService, HousingStatus } from '../backend/housingService';
 
 interface PreferencesProps {
   onSave: () => void;
 }
+
+type ProfileTab = 'basic' | 'about' | 'search' | 'housing';
+
+const UKRAINE_CITIES = [
+  'Київ',
+  'Львів',
+  'Харків',
+  'Одеса',
+  'Дніпро',
+  'Запоріжжя',
+  'Вінниця',
+  'Івано-Франківськ',
+  'Тернопіль',
+  'Чернівці',
+  'Ужгород',
+  'Луцьк',
+  'Рівне',
+  'Житомир',
+  'Хмельницький',
+  'Черкаси',
+  'Полтава',
+  'Суми',
+  'Чернігів',
+  'Кропивницький',
+  'Миколаїв',
+  'Херсон',
+];
+
+const DISTRICTS = [
+  'Франківський',
+  'Сихівський',
+  'Галицький',
+  'Личаківський',
+  'Шевченківський',
+  'Залізничний',
+];
+
+const BLOCKED_TRAITS = [
+  'Курить',
+  'Часто влаштовує вечірки',
+  'Дуже шумний/шумна',
+  'Неохайний/неохайна',
+  'Не платить вчасно',
+  'Не поважає особистий простір',
+  'Має тварину',
+  'Працює вночі',
+];
+
+const COMPAT_COLORS = [
+  { color: '#6366f1', shadow: 'rgba(99,102,241,0.35)' },
+  { color: '#14b8a6', shadow: 'rgba(20,184,166,0.35)' },
+  { color: '#f59e0b', shadow: 'rgba(245,158,11,0.35)' },
+  { color: '#ec4899', shadow: 'rgba(236,72,153,0.35)' },
+];
+
+const BUDGET_MIN_LIMIT = 2000;
+const BUDGET_MAX_LIMIT = 30000;
+const MAX_PET_PHOTOS = 3;
 
 const calculateAge = (birthDate: string) => {
   if (!birthDate) return 0;
@@ -27,30 +85,51 @@ const calculateAge = (birthDate: string) => {
   return age;
 };
 
-const COMPAT_COLORS = [
-  { color: '#6366f1', shadow: 'rgba(99,102,241,0.35)' },
-  { color: '#14b8a6', shadow: 'rgba(20,184,166,0.35)' },
-  { color: '#f59e0b', shadow: 'rgba(245,158,11,0.35)' },
-  { color: '#ec4899', shadow: 'rgba(236,72,153,0.35)' },
-];
+const Preferences: React.FC<PreferencesProps> = () => {
+  const [activeTab, setActiveTab] = useState<ProfileTab>('basic');
+  const [isEditing, setIsEditing] = useState(false);
+  const [toast, setToast] = useState('');
 
-const BUDGET_MIN_LIMIT = 2000;
-const BUDGET_MAX_LIMIT = 30000;
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [country, setCountry] = useState('');
+  const [city, setCity] = useState('');
+  const [gender, setGender] = useState('');
 
-const Preferences: React.FC<PreferencesProps> = ({ onSave }) => {
-  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [birthDate, setBirthDate] = useState('');
   const [bio, setBio] = useState('');
 
+  const [qualities, setQualities] = useState<string[]>([]);
+  const [dealbreakers, setDealbreakers] = useState<string[]>([]);
+  const [newQuality, setNewQuality] = useState('');
+  const [newDealbreaker, setNewDealbreaker] = useState('');
+
   const [housingStatus, setHousingStatus] = useState<HousingStatus>('looking');
   const [hasPet, setHasPet] = useState(false);
+
+  const [petType, setPetType] = useState('');
+  const [petName, setPetName] = useState('');
+  const [petDescription, setPetDescription] = useState('');
+  const [petPhotos, setPetPhotos] = useState<PetPhoto[]>([]);
+  const [activePetPhotoIndex, setActivePetPhotoIndex] = useState(0);
+  const [uploadingPetPhoto, setUploadingPetPhoto] = useState(false);
 
   const [selDistricts, setSelDistricts] = useState<string[]>([]);
 
   const [budgetMin, setBudgetMin] = useState(8000);
   const [budgetMax, setBudgetMax] = useState(15000);
+
+  const [preferredGender, setPreferredGender] = useState('any');
+  const [preferredAgeMin, setPreferredAgeMin] = useState(18);
+  const [preferredAgeMax, setPreferredAgeMax] = useState(30);
+  const [preferredLifestyle, setPreferredLifestyle] = useState('calm');
+  const [allowPets, setAllowPets] = useState(true);
+  const [allowSmoking, setAllowSmoking] = useState(false);
+  const [allowParties, setAllowParties] = useState(false);
+  const [allowWorkFromHome, setAllowWorkFromHome] = useState(true);
+  const [blockedTraits, setBlockedTraits] = useState<string[]>([]);
 
   const [schedule, setSchedule] = useState(75);
   const [cleanliness, setCleanliness] = useState(80);
@@ -58,56 +137,202 @@ const Preferences: React.FC<PreferencesProps> = ({ onSave }) => {
   const [social, setSocial] = useState(50);
 
   const [avatarUrl, setAvatarUrl] = useState('');
+  const [profilePhotos, setProfilePhotos] = useState<ProfilePhoto[]>([]);
+  const [activePhotoIndex, setActivePhotoIndex] = useState(0);
+  const [previewPhotoUrl, setPreviewPhotoUrl] = useState<string | null>(null);
+  const [uploadingPhotos, setUploadingPhotos] = useState(false);
+
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
 
   const cardRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<HTMLDivElement>(null);
 
   const age = calculateAge(birthDate);
-
-  const mapMode = housingStatus === 'has_flat' ? 'has-flat' : 'looking';
+  const activePhoto = profilePhotos[activePhotoIndex];
+  const displayedPhotoUrl = activePhoto?.photo_url || avatarUrl;
+  const activePetPhoto = petPhotos[activePetPhotoIndex];
 
   const toPercent = (val: number) =>
     ((val - BUDGET_MIN_LIMIT) / (BUDGET_MAX_LIMIT - BUDGET_MIN_LIMIT)) * 100;
 
-  useEffect(() => {
-    [
-      { ref: cardRef, x: -50, delay: 0 },
-      { ref: mapRef, x: 50, delay: 150 },
-    ].forEach(({ ref, x, delay }) => {
-      if (!ref.current) return;
+  const searchDifficulty = useMemo(() => {
+    let ease = 100;
 
-      animate(ref.current, {
+    if (selDistricts.length === 0) ease -= 22;
+    if (selDistricts.length === 1) ease -= 16;
+    if (budgetMax - budgetMin < 3000) ease -= 18;
+    if (budgetMax - budgetMin < 6000) ease -= 8;
+    if (preferredGender !== 'any') ease -= 8;
+    if (preferredAgeMax - preferredAgeMin < 5) ease -= 12;
+    if (!allowPets) ease -= 6;
+    if (!allowSmoking) ease -= 5;
+    if (!allowParties) ease -= 6;
+    if (!allowWorkFromHome) ease -= 4;
+
+    ease -= blockedTraits.length * 5;
+
+    const searchEase = Math.max(5, Math.min(100, Math.round(ease)));
+
+    const criteriaFlexibility = Math.max(
+      5,
+      Math.min(
+        100,
+        Math.round(
+          100 -
+            (blockedTraits.length * 7 +
+              (preferredGender !== 'any' ? 10 : 0) +
+              (preferredAgeMax - preferredAgeMin < 5 ? 15 : 0) +
+              (selDistricts.length <= 1 ? 18 : 0))
+        )
+      )
+    );
+
+    const marketMatch = Math.max(
+      5,
+      Math.min(
+        100,
+        Math.round(searchEase * 0.65 + criteriaFlexibility * 0.35)
+      )
+    );
+
+    let label = 'Легко знайти';
+    let text = 'Критерії достатньо гнучкі, шанси знайти людину хороші.';
+
+    if (searchEase < 35) {
+      label = 'Дуже складно';
+      text = 'Критерії дуже вузькі. Варто додати райони або розширити бюджет.';
+    } else if (searchEase < 60) {
+      label = 'Може бути складно';
+      text = 'Пошук можливий, але краще трохи пом’якшити частину обмежень.';
+    } else if (searchEase < 80) {
+      label = 'Середня складність';
+      text = 'Критерії нормальні, але пошук може зайняти трохи часу.';
+    }
+
+    return {
+      searchEase,
+      criteriaFlexibility,
+      marketMatch,
+      label,
+      text,
+    };
+  }, [
+    selDistricts,
+    budgetMin,
+    budgetMax,
+    preferredGender,
+    preferredAgeMin,
+    preferredAgeMax,
+    allowPets,
+    allowSmoking,
+    allowParties,
+    allowWorkFromHome,
+    blockedTraits,
+  ]);
+
+  const showToast = (text: string) => {
+    setToast(text);
+
+    setTimeout(() => {
+      setToast('');
+    }, 2500);
+  };
+
+  useEffect(() => {
+    if (cardRef.current) {
+      animate(cardRef.current, {
         opacity: [0, 1],
-        translateX: [x, 0],
-        duration: 600,
-        delay,
+        translateY: [24, 0],
+        duration: 550,
         easing: 'easeOutCubic',
       });
-    });
+    }
 
     loadExistingData();
   }, []);
+
+  useEffect(() => {
+    if (activePhotoIndex >= profilePhotos.length) {
+      setActivePhotoIndex(Math.max(0, profilePhotos.length - 1));
+    }
+  }, [profilePhotos.length, activePhotoIndex]);
+
+  useEffect(() => {
+    if (activePetPhotoIndex >= petPhotos.length) {
+      setActivePetPhotoIndex(Math.max(0, petPhotos.length - 1));
+    }
+  }, [petPhotos.length, activePetPhotoIndex]);
 
   const loadExistingData = async () => {
     try {
       const profile = await profileService.getMyProfile();
 
-      setName(profile.name ?? '');
+      setFirstName(profile.first_name ?? '');
+      setLastName(profile.last_name ?? '');
+
+      if (!profile.first_name && !profile.last_name && profile.name) {
+        const parts = String(profile.name).split(' ');
+        setFirstName(parts[0] ?? '');
+        setLastName(parts.slice(1).join(' ') ?? '');
+      }
+
+      setCountry(profile.country ?? '');
+      setCity(profile.city ?? '');
+      setGender(profile.gender ?? '');
+
       setEmail(profile.email ?? '');
       setPhone(profile.phone ?? '');
       setBirthDate(profile.birth_date ?? '');
       setBio(profile.bio ?? '');
       setHasPet(profile.has_pet ?? false);
+
+      setPetType(profile.pet_type ?? '');
+      setPetName(profile.pet_name ?? '');
+      setPetDescription(profile.pet_description ?? '');
+
       setBudgetMin(profile.budget_min ?? 8000);
       setBudgetMax(profile.budget_max ?? 15000);
+
+      setPreferredGender(profile.preferred_gender ?? 'any');
+      setPreferredAgeMin(profile.preferred_age_min ?? 18);
+      setPreferredAgeMax(profile.preferred_age_max ?? 30);
+      setPreferredLifestyle(profile.preferred_lifestyle ?? 'calm');
+      setAllowPets(profile.allow_pets ?? true);
+      setAllowSmoking(profile.allow_smoking ?? false);
+      setAllowParties(profile.allow_parties ?? false);
+      setAllowWorkFromHome(profile.allow_work_from_home ?? true);
+
       setAvatarUrl(profile.avatar_url ?? '');
       setHousingStatus(profile.housing_status ?? 'looking');
 
       setSelDistricts(
         profile.profile_districts?.map((d: any) => d.district) ?? []
       );
+
+      setDealbreakers(
+        profile.profile_dealbreakers?.map((item: any) => item.dealbreaker) ?? []
+      );
+
+      setQualities(
+        profile.profile_qualities?.map((item: any) => item.quality) ?? []
+      );
+
+      setBlockedTraits(
+        profile.profile_blocked_traits?.map((item: any) => item.trait) ?? []
+      );
+
+      const photos = await profileService.getMyProfilePhotos();
+      setProfilePhotos(photos);
+
+      const mainPhotoIndex = photos.findIndex(
+        photo => photo.photo_url === profile.avatar_url || photo.is_main
+      );
+
+      setActivePhotoIndex(mainPhotoIndex >= 0 ? mainPhotoIndex : 0);
+
+      const loadedPetPhotos = await profileService.getMyPetPhotos();
+      setPetPhotos(loadedPetPhotos);
+      setActivePetPhotoIndex(0);
 
       const compat = profile.compatibility_settings?.[0];
 
@@ -123,6 +348,8 @@ const Preferences: React.FC<PreferencesProps> = ({ onSave }) => {
   };
 
   const toggleDistrict = (district: string) => {
+    if (!isEditing) return;
+
     setSelDistricts(prev =>
       prev.includes(district)
         ? prev.filter(d => d !== district)
@@ -130,18 +357,230 @@ const Preferences: React.FC<PreferencesProps> = ({ onSave }) => {
     );
   };
 
-  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const toggleBlockedTrait = (trait: string) => {
+    if (!isEditing) return;
 
-    const preview = URL.createObjectURL(file);
-    setAvatarUrl(preview);
+    setBlockedTraits(prev =>
+      prev.includes(trait)
+        ? prev.filter(item => item !== trait)
+        : [...prev, trait]
+    );
+  };
+
+  const addQuality = () => {
+    if (!isEditing) return;
+
+    const value = newQuality.trim();
+    if (!value || qualities.includes(value)) return;
+
+    setQualities(prev => [...prev, value]);
+    setNewQuality('');
+  };
+
+  const removeQuality = (quality: string) => {
+    if (!isEditing) return;
+
+    setQualities(prev => prev.filter(item => item !== quality));
+  };
+
+  const addDealbreaker = () => {
+    if (!isEditing) return;
+
+    const value = newDealbreaker.trim();
+    if (!value || dealbreakers.includes(value)) return;
+
+    setDealbreakers(prev => [...prev, value]);
+    setNewDealbreaker('');
+  };
+
+  const removeDealbreaker = (dealbreaker: string) => {
+    if (!isEditing) return;
+
+    setDealbreakers(prev => prev.filter(item => item !== dealbreaker));
+  };
+
+  const showPreviousPhoto = () => {
+    if (profilePhotos.length <= 1) return;
+
+    setActivePhotoIndex(prev =>
+      prev === 0 ? profilePhotos.length - 1 : prev - 1
+    );
+  };
+
+  const showNextPhoto = () => {
+    if (profilePhotos.length <= 1) return;
+
+    setActivePhotoIndex(prev =>
+      prev + 1 >= profilePhotos.length ? 0 : prev + 1
+    );
+  };
+
+  const showPreviousPetPhoto = () => {
+    if (petPhotos.length <= 1) return;
+
+    setActivePetPhotoIndex(prev =>
+      prev === 0 ? petPhotos.length - 1 : prev - 1
+    );
+  };
+
+  const showNextPetPhoto = () => {
+    if (petPhotos.length <= 1) return;
+
+    setActivePetPhotoIndex(prev =>
+      prev + 1 >= petPhotos.length ? 0 : prev + 1
+    );
+  };
+
+  const handleProfilePhotosUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    if (!isEditing) return;
+
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
+
+    setUploadingPhotos(true);
+    setMsg('');
 
     try {
-      const url = await profileService.uploadAvatar(file);
-      setAvatarUrl(url);
+      const uploaded = await profileService.uploadProfilePhotos(files);
+      const updatedPhotos = [...uploaded, ...profilePhotos];
+
+      setProfilePhotos(updatedPhotos);
+      setActivePhotoIndex(0);
+
+      if (uploaded[0]) {
+        await profileService.setMainProfilePhoto(
+          uploaded[0].id,
+          uploaded[0].photo_url
+        );
+
+        setAvatarUrl(uploaded[0].photo_url);
+      }
+
+      showToast('Фото додано ✅');
     } catch (err: any) {
-      alert(err.message);
+      setMsg(err.message || 'Не вдалося додати фото');
+    } finally {
+      setUploadingPhotos(false);
+      e.target.value = '';
+    }
+  };
+
+  const handlePetPhotoUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    if (!isEditing) return;
+
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
+
+    if (petPhotos.length + files.length > MAX_PET_PHOTOS) {
+      setMsg('Можна додати максимум 3 фото тваринки');
+      e.target.value = '';
+      return;
+    }
+
+    setUploadingPetPhoto(true);
+    setMsg('');
+
+    try {
+      const uploaded = await profileService.uploadPetPhotos(files);
+      const updatedPhotos = [...uploaded, ...petPhotos];
+
+      setPetPhotos(updatedPhotos);
+      setActivePetPhotoIndex(0);
+      showToast('Фото тваринки додано ✅');
+    } catch (err: any) {
+      setMsg(err.message || 'Не вдалося додати фото тваринки');
+    } finally {
+      setUploadingPetPhoto(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleDeletePetPhoto = async (photo: PetPhoto) => {
+    if (!isEditing) {
+      showToast('Спочатку натисни “Редагувати профіль” ✏️');
+      return;
+    }
+
+    const confirmDelete = window.confirm('Видалити це фото тваринки?');
+    if (!confirmDelete) return;
+
+    try {
+      await profileService.deletePetPhoto(photo.id, photo.storage_path);
+
+      const updatedPhotos = petPhotos.filter(item => item.id !== photo.id);
+
+      setPetPhotos(updatedPhotos);
+      setActivePetPhotoIndex(0);
+
+      showToast('Фото тваринки видалено ✅');
+    } catch (err: any) {
+      setMsg(err.message || 'Не вдалося видалити фото тваринки');
+    }
+  };
+
+  const handleDeleteProfilePhoto = async (photo: ProfilePhoto) => {
+    if (!isEditing) {
+      showToast('Спочатку натисни “Редагувати профіль” ✏️');
+      return;
+    }
+
+    const confirmDelete = window.confirm('Видалити це фото з профілю?');
+    if (!confirmDelete) return;
+
+    try {
+      await profileService.deleteProfilePhoto(photo.id, photo.storage_path);
+
+      const updatedPhotos = profilePhotos.filter(item => item.id !== photo.id);
+      setProfilePhotos(updatedPhotos);
+
+      if (avatarUrl === photo.photo_url) {
+        const nextMainPhoto = updatedPhotos[0];
+
+        if (nextMainPhoto) {
+          await profileService.setMainProfilePhoto(
+            nextMainPhoto.id,
+            nextMainPhoto.photo_url
+          );
+
+          setAvatarUrl(nextMainPhoto.photo_url);
+          setActivePhotoIndex(0);
+        } else {
+          await profileService.updateProfile({ avatar_url: null });
+          setAvatarUrl('');
+          setActivePhotoIndex(0);
+        }
+      }
+
+      showToast('Фото видалено ✅');
+    } catch (err: any) {
+      setMsg(err.message || 'Не вдалося видалити фото');
+    }
+  };
+
+  const handleSetMainPhoto = async (photo: ProfilePhoto, index: number) => {
+    setActivePhotoIndex(index);
+
+    if (!isEditing) return;
+
+    try {
+      await profileService.setMainProfilePhoto(photo.id, photo.photo_url);
+
+      setAvatarUrl(photo.photo_url);
+
+      setProfilePhotos(prev =>
+        prev.map(item => ({
+          ...item,
+          is_main: item.id === photo.id,
+        }))
+      );
+
+      showToast('Головне фото оновлено ✅');
+    } catch (err: any) {
+      setMsg(err.message || 'Не вдалося зробити фото головним');
     }
   };
 
@@ -150,15 +589,29 @@ const Preferences: React.FC<PreferencesProps> = ({ onSave }) => {
     setMsg('');
 
     try {
-      if (!name.trim()) throw new Error("Введи ім'я");
-      if (!email.trim()) throw new Error('Введи пошту');
-      if (!phone.trim()) throw new Error('Введи телефон');
+      if (!firstName.trim()) throw new Error("Введи ім'я");
+      if (!lastName.trim()) throw new Error('Введи прізвище');
+      if (!country) throw new Error('Оберіть країну');
+      if (!city) throw new Error('Оберіть місто');
+      if (!gender) throw new Error('Оберіть стать');
       if (!birthDate) throw new Error('Введи дату народження');
       if (age < 16) throw new Error('Мінімум 16 років');
-      if (selDistricts.length === 0) throw new Error('Обери район');
+      if (!phone.trim()) throw new Error('Введи телефон');
+      if (!email.trim()) throw new Error('Введи пошту');
+
+      if (hasPet && !petType) {
+        throw new Error('Оберіть тип тваринки');
+      }
+
+      const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
 
       await profileService.updateProfile({
-        name,
+        first_name: firstName.trim(),
+        last_name: lastName.trim(),
+        name: fullName,
+        country,
+        city,
+        gender,
         email,
         phone,
         birth_date: birthDate,
@@ -166,14 +619,28 @@ const Preferences: React.FC<PreferencesProps> = ({ onSave }) => {
         bio,
         avatar_url: avatarUrl,
         has_pet: hasPet,
+        pet_type: hasPet ? petType : null,
+        pet_name: hasPet ? petName : null,
+        pet_description: hasPet ? petDescription : null,
+        pet_photo_url: null,
         budget_min: budgetMin,
         budget_max: budgetMax,
+        preferred_gender: preferredGender,
+        preferred_age_min: preferredAgeMin,
+        preferred_age_max: preferredAgeMax,
+        preferred_lifestyle: preferredLifestyle,
+        allow_pets: allowPets,
+        allow_smoking: allowSmoking,
+        allow_parties: allowParties,
+        allow_work_from_home: allowWorkFromHome,
         housing_status: housingStatus,
       });
 
       await housingService.updateHousingStatus(housingStatus);
-
       await profileService.updateDistricts(selDistricts);
+      await profileService.updateQualities(qualities);
+      await profileService.updateDealbreakers(dealbreakers);
+      await profileService.updateBlockedTraits(blockedTraits);
 
       await profileService.updateCompatibility({
         schedule,
@@ -182,9 +649,11 @@ const Preferences: React.FC<PreferencesProps> = ({ onSave }) => {
         social,
       });
 
-      setMsg('Збережено ✅');
+      setIsEditing(false);
+      setMsg('');
+      showToast('Профіль успішно оновлено ✅');
 
-      setTimeout(() => onSave(), 400);
+      await loadExistingData();
     } catch (err: any) {
       setMsg(err.message || 'Помилка збереження');
     } finally {
@@ -192,261 +661,587 @@ const Preferences: React.FC<PreferencesProps> = ({ onSave }) => {
     }
   };
 
+  const handleMainButtonClick = () => {
+    if (!isEditing) {
+      setIsEditing(true);
+      showToast('Тепер можна редагувати профіль ✏️');
+      return;
+    }
+
+    handleSave();
+  };
+
   const compatItems = [
-    { label: 'Schedule',    value: schedule,    setter: setSchedule },
+    { label: 'Schedule', value: schedule, setter: setSchedule },
     { label: 'Cleanliness', value: cleanliness, setter: setCleanliness },
-    { label: 'Noise',       value: noise,       setter: setNoise },
-    { label: 'Social',      value: social,      setter: setSocial },
+    { label: 'Noise', value: noise, setter: setNoise },
+    { label: 'Social', value: social, setter: setSocial },
   ];
 
+  const selectedDistrictCount = selDistricts.length;
+
   return (
-    <div className="pref-wrapper">
-      <div className="pref-card" ref={cardRef}>
+    <div className="pref-wrapper pref-wrapper-full">
+      <div className="pref-card pref-card-full" ref={cardRef}>
         <h1 className="pref-title">Your Preferences</h1>
 
-        <div className="section">
-          <label className="label">Profile photo</label>
+        <div className="profile-tabs">
+          <button type="button" className={`profile-tab ${activeTab === 'basic' ? 'active' : ''}`} onClick={() => setActiveTab('basic')}>
+            Основна інформація
+          </button>
 
-          <div className="avatar-upload-box">
-            <div className="avatar-preview">
-              {avatarUrl ? <img src={avatarUrl} alt="Avatar" /> : '👤'}
-            </div>
+          <button type="button" className={`profile-tab ${activeTab === 'about' ? 'active' : ''}`} onClick={() => setActiveTab('about')}>
+            Про мене
+          </button>
 
-            <label className="avatar-upload-btn">
-              Upload photo
-              <input type="file" accept="image/*" onChange={handleAvatarUpload} />
-            </label>
-          </div>
+          <button type="button" className={`profile-tab ${activeTab === 'search' ? 'active' : ''}`} onClick={() => setActiveTab('search')}>
+            Критерії для пошуку людей
+          </button>
+
+          <button type="button" className={`profile-tab ${activeTab === 'housing' ? 'active' : ''}`} onClick={() => setActiveTab('housing')}>
+            Маю власне житло
+          </button>
         </div>
 
-        <div className="section">
-          <label className="label">Name</label>
-          <input
-            className="search-big-input"
-            value={name}
-            onChange={e => setName(e.target.value)}
-            placeholder="Name"
-          />
-        </div>
+        {activeTab === 'basic' && (
+          <div className="basic-tab-form">
+            <div className="basic-main-layout">
+              <div className="profile-photo-column">
+                <label className="label basic-label">Фото профілю</label>
 
-        <div className="section">
-          <label className="label">Email</label>
-          <input
-            className="search-big-input"
-            value={email}
-            onChange={e => setEmail(e.target.value)}
-            placeholder="Email"
-          />
-        </div>
+                <p className="photo-helper-text">
+                  Можна додати кілька фото профілю. Натисни на фото, щоб переглянути його.
+                </p>
 
-        <div className="section">
-          <label className="label">Phone</label>
-          <input
-            className="search-big-input"
-            value={phone}
-            onChange={e => setPhone(e.target.value)}
-            placeholder="Phone"
-          />
-        </div>
+                <div className="profile-photo-main-wrap">
+                  <button type="button" className="photo-nav-btn left" onClick={showPreviousPhoto} disabled={profilePhotos.length <= 1}>‹</button>
 
-        <div className="section">
-          <label className="label">Birth date</label>
-          <input
-            className="search-big-input"
-            type="date"
-            value={birthDate}
-            onChange={e => setBirthDate(e.target.value)}
-          />
-        </div>
+                  <button type="button" className="profile-photo-main" onClick={() => displayedPhotoUrl && setPreviewPhotoUrl(displayedPhotoUrl)}>
+                    {displayedPhotoUrl ? <img src={displayedPhotoUrl} alt="Main avatar" /> : <span>👤</span>}
+                  </button>
 
-        <div className="section">
-          <label className="label">Bio</label>
-          <textarea
-            className="search-big-input"
-            value={bio}
-            onChange={e => setBio(e.target.value)}
-            placeholder="Tell something about yourself..."
-            style={{ minHeight: '90px' }}
-          />
-        </div>
-
-        <div className="section">
-          <label className="label">Preferred districts</label>
-
-          <div className="chipGroup">
-            {[
-              'Франківський',
-              'Сихівський',
-              'Галицький',
-              'Личаківський',
-              'Шевченківський',
-              'Залізничний',
-            ].map(district => (
-              <button
-                key={district}
-                type="button"
-                className={`chip ${
-                  selDistricts.includes(district) ? 'chipBlue' : 'chipAdd'
-                }`}
-                onClick={() => toggleDistrict(district)}
-              >
-                {district}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* ===== BUDGET — dual range slider ===== */}
-        <div className="section">
-          <label className="label">Budget</label>
-
-          <div className="budgetBox">
-            <div className="flexRow">
-              <span>Monthly Budget</span>
-              <span className="blueText">
-                {budgetMin.toLocaleString()} – {budgetMax.toLocaleString()} грн
-              </span>
-            </div>
-
-            <div className="dual-slider-wrap">
-              <div className="dual-slider-track">
-                <div
-                  className="dual-slider-fill"
-                  style={{
-                    left:  `${toPercent(budgetMin)}%`,
-                    right: `${100 - toPercent(budgetMax)}%`,
-                  }}
-                />
-              </div>
-
-              <input
-                type="range"
-                className="dual-range dual-range--min"
-                min={BUDGET_MIN_LIMIT}
-                max={BUDGET_MAX_LIMIT}
-                step="500"
-                value={budgetMin}
-                onChange={e => {
-                  const v = Math.min(Number(e.target.value), budgetMax - 500);
-                  setBudgetMin(v);
-                }}
-              />
-              <input
-                type="range"
-                className="dual-range dual-range--max"
-                min={BUDGET_MIN_LIMIT}
-                max={BUDGET_MAX_LIMIT}
-                step="500"
-                value={budgetMax}
-                onChange={e => {
-                  const v = Math.max(Number(e.target.value), budgetMin + 500);
-                  setBudgetMax(v);
-                }}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="section">
-          <label className="housing-checkbox">
-            <input
-              type="checkbox"
-              checked={hasPet}
-              onChange={e => setHasPet(e.target.checked)}
-            />
-            <span>Маю тварину</span>
-          </label>
-        </div>
-
-        <HousingForm
-          housingStatus={housingStatus}
-          onHousingStatusChange={setHousingStatus}
-        />
-
-        <button onClick={handleSave} disabled={saving} className="saveBtn">
-          {saving ? 'Saving...' : 'Save profile'}
-        </button>
-
-        {msg && <p className="housing-message ok">{msg}</p>}
-      </div>
-
-      <div className="pref-panel">
-        <div className="pref-panel-header">
-          <div className="pref-panel-icon">⚙️</div>
-
-          <div>
-            <h3 className="pref-panel-title">Compatibility settings</h3>
-            <p className="pref-panel-sub">
-              These values help us calculate your roommate match percentage.
-            </p>
-          </div>
-        </div>
-
-        <div className="compat-list">
-          {compatItems.map(({ label, value, setter }, idx) => {
-            const { color, shadow } = COMPAT_COLORS[idx];
-            return (
-              <div key={label} className="compat-item">
-                <div className="compat-item-header">
-                  <span className="compat-item-label">{label}</span>
-                  <span className="compat-item-badge" style={{ color }}>{value}%</span>
+                  <button type="button" className="photo-nav-btn right" onClick={showNextPhoto} disabled={profilePhotos.length <= 1}>›</button>
                 </div>
 
-                <div className="pretty-range-wrap">
-                  <div className="compat-track">
-                    <div
-                      className="compat-track-fill"
-                      style={{
-                        width: `${value}%`,
-                        background: `linear-gradient(90deg, ${color}99, ${color})`,
-                      }}
-                    />
+                <label className={`avatar-upload-btn basic-avatar-btn ${!isEditing ? 'disabled-upload' : ''}`}>
+                  {uploadingPhotos ? 'Завантаження...' : '+ Додати фото'}
+                  <input type="file" accept="image/*" multiple onChange={handleProfilePhotosUpload} disabled={!isEditing || uploadingPhotos} />
+                </label>
+
+                {profilePhotos.length > 0 && (
+                  <div className="profile-photos-strip">
+                    {profilePhotos.map((photo, index) => (
+                      <div key={photo.id} className={`profile-photo-thumb-wrap ${index === activePhotoIndex ? 'active' : ''}`}>
+                        <button type="button" className="profile-photo-thumb" onClick={() => handleSetMainPhoto(photo, index)}>
+                          <img src={photo.photo_url} alt="Profile thumbnail" />
+                        </button>
+
+                        {isEditing && (
+                          <button type="button" className="profile-photo-delete" onClick={() => handleDeleteProfilePhoto(photo)}>✕</button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="profile-grid basic-grid">
+                <div className="section">
+                  <label className="label basic-label">Імʼя</label>
+                  <input className="search-big-input basic-input" value={firstName} disabled={!isEditing} onChange={e => setFirstName(e.target.value)} placeholder="Введіть імʼя" />
+                </div>
+
+                <div className="section">
+                  <label className="label basic-label">Прізвище</label>
+                  <input className="search-big-input basic-input" value={lastName} disabled={!isEditing} onChange={e => setLastName(e.target.value)} placeholder="Введіть прізвище" />
+                </div>
+
+                <div className="section">
+                  <label className="label basic-label">Країна</label>
+                  <select className="search-big-input basic-input" value={country} disabled={!isEditing} onChange={e => { setCountry(e.target.value); setCity(''); }}>
+                    <option value="">Виберіть країну</option>
+                    <option value="Україна">Україна</option>
+                  </select>
+                </div>
+
+                <div className="section">
+                  <label className="label basic-label">Місто</label>
+                  <select className="search-big-input basic-input" value={city} disabled={!isEditing || !country} onChange={e => setCity(e.target.value)}>
+                    <option value="">Виберіть місто</option>
+                    {UKRAINE_CITIES.map(cityName => (
+                      <option key={cityName} value={cityName}>{cityName}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="section">
+                  <label className="label basic-label">Стать</label>
+                  <select className="search-big-input basic-input" value={gender} disabled={!isEditing} onChange={e => setGender(e.target.value)}>
+                    <option value="">Виберіть стать</option>
+                    <option value="Жіноча">Жіноча</option>
+                    <option value="Чоловіча">Чоловіча</option>
+                    <option value="Не вказувати">Не вказувати</option>
+                  </select>
+                </div>
+
+                <div className="section">
+                  <label className="label basic-label">День народження</label>
+                  <input className="search-big-input basic-input" type="date" value={birthDate} disabled={!isEditing} onChange={e => setBirthDate(e.target.value)} />
+                </div>
+
+                <div className="section">
+                  <label className="label basic-label">Номер телефону</label>
+                  <input className="search-big-input basic-input" value={phone} disabled={!isEditing} onChange={e => setPhone(e.target.value)} placeholder="+380..." />
+                </div>
+
+                <div className="section">
+                  <label className="label basic-label">Електронна пошта</label>
+                  <input className="search-big-input basic-input" value={email} disabled={!isEditing} onChange={e => setEmail(e.target.value)} placeholder="email@example.com" />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'about' && (
+          <div className="about-profile-tab">
+            <div className="about-hero-box">
+              <div>
+                <h3 className="about-box-title">Розкажи про себе</h3>
+                <p className="about-box-subtitle">
+                  Напиши коротко, хто ти, чим займаєшся, який у тебе стиль життя, що для тебе важливо у співмешканці.
+                </p>
+              </div>
+
+              <textarea className="about-big-textarea" value={bio} disabled={!isEditing} onChange={e => setBio(e.target.value)} placeholder="Наприклад: Я студентка, люблю спокійну атмосферу, ціную чистоту, поважаю особистий простір і шукаю людину, з якою буде комфортно жити..." />
+            </div>
+
+            <div className="about-two-columns">
+              <div className="about-mini-card qualities-card">
+                <h3 className="about-box-title">Мої найкращі якості</h3>
+                <p className="about-box-subtitle">Додай риси, які найкраще описують тебе як співмешканця.</p>
+
+                <div className="tag-input-row">
+                  <input className="tag-input" value={newQuality} disabled={!isEditing} onChange={e => setNewQuality(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addQuality(); } }} placeholder="Наприклад: охайна, відповідальна..." />
+                  <button type="button" className="tag-add-btn good" disabled={!isEditing} onClick={addQuality}>+</button>
+                </div>
+
+                <div className="about-tags-list">
+                  {qualities.length === 0 && <span className="empty-tags-text">Поки якості не додані</span>}
+
+                  {qualities.map(quality => (
+                    <span key={quality} className="about-tag good">
+                      {quality}
+                      {isEditing && <button type="button" onClick={() => removeQuality(quality)}>✕</button>}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="about-mini-card redflags-card">
+                <h3 className="about-box-title">Мої red flags</h3>
+                <p className="about-box-subtitle">Вкажи речі, які можуть бути важливими для іншої людини.</p>
+
+                <div className="tag-input-row">
+                  <input className="tag-input" value={newDealbreaker} disabled={!isEditing} onChange={e => setNewDealbreaker(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addDealbreaker(); } }} placeholder="Наприклад: не люблю шум, не палю..." />
+                  <button type="button" className="tag-add-btn bad" disabled={!isEditing} onClick={addDealbreaker}>+</button>
+                </div>
+
+                <div className="about-tags-list">
+                  {dealbreakers.length === 0 && <span className="empty-tags-text">Поки red flags не додані</span>}
+
+                  {dealbreakers.map(dealbreaker => (
+                    <span key={dealbreaker} className="about-tag bad">
+                      {dealbreaker}
+                      {isEditing && <button type="button" onClick={() => removeDealbreaker(dealbreaker)}>✕</button>}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="about-extra-row">
+              <label className="pretty-checkbox">
+                <input type="checkbox" checked={hasPet} disabled={!isEditing} onChange={e => setHasPet(e.target.checked)} />
+                <span>Маю тварину</span>
+              </label>
+            </div>
+
+            {hasPet && (
+              <div className="pet-card">
+                <div className="pet-card-header">
+                  <div>
+                    <h3 className="about-box-title">Моя тваринка</h3>
+                    <p className="about-box-subtitle">Додай інформацію про тваринку, щоб майбутній співмешканець одразу розумів, з ким житиме.</p>
+                  </div>
+                </div>
+
+                <div className="pet-layout">
+                  <div className="pet-photo-box">
+                    <div className="pet-photo-preview-wrap">
+                      <button type="button" className="photo-nav-btn left" onClick={showPreviousPetPhoto} disabled={petPhotos.length <= 1}>‹</button>
+
+                      <div className="pet-photo-preview">
+                        {activePetPhoto?.photo_url ? <img src={activePetPhoto.photo_url} alt="Pet" /> : <span>🐾</span>}
+                      </div>
+
+                      <button type="button" className="photo-nav-btn right" onClick={showNextPetPhoto} disabled={petPhotos.length <= 1}>›</button>
+
+                      {activePetPhoto && isEditing && (
+                        <button type="button" className="pet-photo-delete" onClick={() => handleDeletePetPhoto(activePetPhoto)}>✕</button>
+                      )}
+                    </div>
+
+                    <label className={`pet-photo-btn ${!isEditing || petPhotos.length >= MAX_PET_PHOTOS ? 'disabled-upload' : ''}`}>
+                      {uploadingPetPhoto ? 'Завантаження...' : petPhotos.length >= MAX_PET_PHOTOS ? 'Максимум 3 фото' : '+ Фото тваринки'}
+
+                      <input type="file" accept="image/*" multiple disabled={!isEditing || uploadingPetPhoto || petPhotos.length >= MAX_PET_PHOTOS} onChange={handlePetPhotoUpload} />
+                    </label>
+
+                    {petPhotos.length > 0 && (
+                      <div className="pet-photo-thumbs">
+                        {petPhotos.map((photo, index) => (
+                          <button key={photo.id} type="button" className={`pet-photo-thumb ${index === activePetPhotoIndex ? 'active' : ''}`} onClick={() => setActivePetPhotoIndex(index)}>
+                            <img src={photo.photo_url} alt="Pet thumbnail" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    <p className="pet-photo-count">{petPhotos.length}/{MAX_PET_PHOTOS} фото додано</p>
                   </div>
 
-                  <input
-                    className="compat-range"
-                    type="range"
-                    min="0"
-                    max="100"
-                    value={value}
-                    style={
-                      {
-                        '--thumb-color': color,
-                        '--thumb-shadow': shadow,
-                      } as React.CSSProperties
-                    }
-                    onChange={e => setter(Number(e.target.value))}
-                  />
+                  <div className="pet-fields">
+                    <div className="section">
+                      <label className="label basic-label">Тип тварини</label>
+                      <select className="search-big-input basic-input" value={petType} disabled={!isEditing} onChange={e => setPetType(e.target.value)}>
+                        <option value="">Виберіть тип</option>
+                        <option value="Котик">Котик</option>
+                        <option value="Собачка">Собачка</option>
+                        <option value="Папуга">Папуга</option>
+                        <option value="Гризун">Гризун</option>
+                        <option value="Інше">Інше</option>
+                      </select>
+                    </div>
+
+                    <div className="section">
+                      <label className="label basic-label">Імʼя тваринки</label>
+                      <input className="search-big-input basic-input" value={petName} disabled={!isEditing} onChange={e => setPetName(e.target.value)} placeholder="Наприклад: Мурчик" />
+                    </div>
+
+                    <div className="section pet-description-section">
+                      <label className="label basic-label">Опис / особливості</label>
+                      <textarea className="about-big-textarea" value={petDescription} disabled={!isEditing} onChange={e => setPetDescription(e.target.value)} placeholder="Наприклад: спокійний котик, не шумить, привчений до лотка, любить людей..." />
+                    </div>
+                  </div>
                 </div>
               </div>
-            );
-          })}
-        </div>
-
-        <div className="pref-total">
-          <div className="pref-total-label">Overall compatibility score</div>
-          <div className="pref-total-bar-wrap">
-            <div className="pref-total-bar">
-              <div
-                className="pref-total-fill"
-                style={{
-                  width: `${Math.round((schedule + cleanliness + noise + social) / 4)}%`,
-                }}
-              />
-            </div>
-            <span className="pref-total-val">
-              {Math.round((schedule + cleanliness + noise + social) / 4)}%
-            </span>
+            )}
           </div>
-          <p className="pref-total-hint">
-            Average of all 4 compatibility factors used during matching.
-          </p>
-        </div>
+        )}
+
+        {activeTab === 'search' && (
+          <div className="search-people-tab">
+            <div className="search-map-layout">
+              <div className="search-map-left">
+                <div className="section">
+                  <label className="label basic-label">Бажані райони</label>
+                  <p className="search-helper-text">
+                    Обери райони Львова. Вибрані райони автоматично підсвічуються на карті.
+                  </p>
+
+                  <div className="chipGroup">
+                    {DISTRICTS.map(district => (
+                      <button
+                        key={district}
+                        type="button"
+                        disabled={!isEditing}
+                        className={`chip ${selDistricts.includes(district) ? 'chipBlue' : 'chipAdd'}`}
+                        onClick={() => toggleDistrict(district)}
+                      >
+                        {district}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="section">
+                  <label className="label basic-label">Бюджет</label>
+
+                  <div className="budgetBox">
+                    <div className="flexRow">
+                      <span>Monthly Budget</span>
+                      <span className="blueText">
+                        {budgetMin.toLocaleString()} – {budgetMax.toLocaleString()} грн
+                      </span>
+                    </div>
+
+                    <div className="dual-slider-wrap">
+                      <div className="dual-slider-track">
+                        <div
+                          className="dual-slider-fill"
+                          style={{
+                            left: `${toPercent(budgetMin)}%`,
+                            right: `${100 - toPercent(budgetMax)}%`,
+                          }}
+                        />
+                      </div>
+
+                      <input
+                        type="range"
+                        className="dual-range dual-range--min"
+                        min={BUDGET_MIN_LIMIT}
+                        max={BUDGET_MAX_LIMIT}
+                        step="500"
+                        value={budgetMin}
+                        disabled={!isEditing}
+                        onChange={e => setBudgetMin(Math.min(Number(e.target.value), budgetMax - 500))}
+                      />
+
+                      <input
+                        type="range"
+                        className="dual-range dual-range--max"
+                        min={BUDGET_MIN_LIMIT}
+                        max={BUDGET_MAX_LIMIT}
+                        step="500"
+                        value={budgetMax}
+                        disabled={!isEditing}
+                        onChange={e => setBudgetMax(Math.max(Number(e.target.value), budgetMin + 500))}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="lviv-map-card real-map-card">
+                <div className="lviv-map-header">
+                  <div>
+                    <h3>Карта районів Львова</h3>
+                    <p>Обрано районів: {selectedDistrictCount}</p>
+                  </div>
+
+                  <span className="map-live-badge">Live map</span>
+                </div>
+
+                <div className="real-map-wrapper">
+                  <MapPanel mode="looking" selectedDistricts={selDistricts} />
+                </div>
+              </div>
+            </div>
+
+            <div className="people-criteria-card">
+              <div className="criteria-card-header">
+                <h3>Кого я шукаю</h3>
+                <p>Ці критерії допоможуть краще підбирати потенційних співмешканців.</p>
+              </div>
+
+              <div className="criteria-grid">
+                <div className="section">
+                  <label className="label basic-label">Бажана стать</label>
+                  <select className="search-big-input basic-input" value={preferredGender} disabled={!isEditing} onChange={e => setPreferredGender(e.target.value)}>
+                    <option value="any">Неважливо</option>
+                    <option value="female">Жінка</option>
+                    <option value="male">Чоловік</option>
+                  </select>
+                </div>
+
+                <div className="section">
+                  <label className="label basic-label">Вік від</label>
+                  <input
+                    type="number"
+                    className="search-big-input basic-input"
+                    value={preferredAgeMin}
+                    disabled={!isEditing}
+                    min={16}
+                    max={80}
+                    onChange={e => setPreferredAgeMin(Math.min(Number(e.target.value), preferredAgeMax - 1))}
+                  />
+                </div>
+
+                <div className="section">
+                  <label className="label basic-label">Вік до</label>
+                  <input
+                    type="number"
+                    className="search-big-input basic-input"
+                    value={preferredAgeMax}
+                    disabled={!isEditing}
+                    min={17}
+                    max={90}
+                    onChange={e => setPreferredAgeMax(Math.max(Number(e.target.value), preferredAgeMin + 1))}
+                  />
+                </div>
+
+                <div className="section">
+                  <label className="label basic-label">Стиль життя</label>
+                  <select className="search-big-input basic-input" value={preferredLifestyle} disabled={!isEditing} onChange={e => setPreferredLifestyle(e.target.value)}>
+                    <option value="calm">Спокійний</option>
+                    <option value="active">Активний</option>
+                    <option value="student">Студентський</option>
+                    <option value="working">Працює / офіс</option>
+                    <option value="remote">Працює з дому</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="criteria-switches">
+                <label className="criteria-switch">
+                  <input type="checkbox" checked={allowPets} disabled={!isEditing} onChange={e => setAllowPets(e.target.checked)} />
+                  <span>Можна з тваринами</span>
+                </label>
+
+                <label className="criteria-switch">
+                  <input type="checkbox" checked={allowSmoking} disabled={!isEditing} onChange={e => setAllowSmoking(e.target.checked)} />
+                  <span>Куріння допустиме</span>
+                </label>
+
+                <label className="criteria-switch">
+                  <input type="checkbox" checked={allowParties} disabled={!isEditing} onChange={e => setAllowParties(e.target.checked)} />
+                  <span>Вечірки іноді ок</span>
+                </label>
+
+                <label className="criteria-switch">
+                  <input type="checkbox" checked={allowWorkFromHome} disabled={!isEditing} onChange={e => setAllowWorkFromHome(e.target.checked)} />
+                  <span>Ок, якщо людина працює з дому</span>
+                </label>
+              </div>
+            </div>
+
+            <div className="blocked-traits-card">
+              <div className="criteria-card-header">
+                <h3>Кого не хочу бачити</h3>
+                <p>Познач риси або звички, які для тебе є небажаними.</p>
+              </div>
+
+              <div className="blocked-traits-grid">
+                {BLOCKED_TRAITS.map(trait => (
+                  <button
+                    key={trait}
+                    type="button"
+                    disabled={!isEditing}
+                    className={`blocked-trait ${blockedTraits.includes(trait) ? 'active' : ''}`}
+                    onClick={() => toggleBlockedTrait(trait)}
+                  >
+                    {blockedTraits.includes(trait) ? '✓ ' : '+ '}
+                    {trait}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="difficulty-card">
+              <div className="difficulty-header">
+                <div>
+                  <h3>Оцінка складності пошуку</h3>
+                  <p>{searchDifficulty.text}</p>
+                </div>
+
+                <span className="difficulty-status">{searchDifficulty.label}</span>
+              </div>
+
+              <div className="difficulty-bars">
+                <div className="difficulty-row">
+                  <div className="difficulty-row-top">
+                    <span>Легкість пошуку</span>
+                    <strong>{searchDifficulty.searchEase}%</strong>
+                  </div>
+                  <div className="difficulty-track">
+                    <div style={{ width: `${searchDifficulty.searchEase}%` }} />
+                  </div>
+                </div>
+
+                <div className="difficulty-row">
+                  <div className="difficulty-row-top">
+                    <span>Гнучкість критеріїв</span>
+                    <strong>{searchDifficulty.criteriaFlexibility}%</strong>
+                  </div>
+                  <div className="difficulty-track">
+                    <div style={{ width: `${searchDifficulty.criteriaFlexibility}%` }} />
+                  </div>
+                </div>
+
+                <div className="difficulty-row">
+                  <div className="difficulty-row-top">
+                    <span>Сумісність з ринком</span>
+                    <strong>{searchDifficulty.marketMatch}%</strong>
+                  </div>
+                  <div className="difficulty-track">
+                    <div style={{ width: `${searchDifficulty.marketMatch}%` }} />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="compat-list compat-list-inside">
+              {compatItems.map(({ label, value, setter }, idx) => {
+                const { color, shadow } = COMPAT_COLORS[idx];
+
+                return (
+                  <div key={label} className="compat-item">
+                    <div className="compat-item-header">
+                      <span className="compat-item-label">{label}</span>
+                      <span className="compat-item-badge" style={{ color }}>
+                        {value}%
+                      </span>
+                    </div>
+
+                    <div className="pretty-range-wrap">
+                      <div className="compat-track">
+                        <div
+                          className="compat-track-fill"
+                          style={{
+                            width: `${value}%`,
+                            background: `linear-gradient(90deg, ${color}99, ${color})`,
+                          }}
+                        />
+                      </div>
+
+                      <input
+                        className="compat-range"
+                        type="range"
+                        min="0"
+                        max="100"
+                        value={value}
+                        disabled={!isEditing}
+                        style={
+                          {
+                            '--thumb-color': color,
+                            '--thumb-shadow': shadow,
+                          } as React.CSSProperties
+                        }
+                        onChange={e => setter(Number(e.target.value))}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'housing' && (
+          <div className="tab-content-wide">
+            <HousingForm housingStatus={housingStatus} onHousingStatusChange={setHousingStatus} />
+          </div>
+        )}
+
+        <button type="button" onClick={handleMainButtonClick} disabled={saving} className="saveBtn saveBtn-wide">
+          {saving ? 'Збереження...' : isEditing ? 'Зберегти зміни' : 'Редагувати профіль'}
+        </button>
+
+        {msg && <p className="housing-message ok profile-msg">{msg}</p>}
       </div>
 
-      <div className="pref-map-wrap" ref={mapRef}>
-        <MapPanel mode={mapMode} selectedDistricts={selDistricts} />
-      </div>
+      {previewPhotoUrl && (
+        <div className="photo-modal" onClick={() => setPreviewPhotoUrl(null)}>
+          <button type="button" className="photo-modal-close" onClick={() => setPreviewPhotoUrl(null)}>
+            ✕
+          </button>
+
+          <img src={previewPhotoUrl} alt="Profile preview" onClick={e => e.stopPropagation()} />
+        </div>
+      )}
+
+      {toast && <div className="profile-toast">{toast}</div>}
     </div>
   );
 };

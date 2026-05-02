@@ -9,42 +9,42 @@ interface TeamMember {
   bio: string;
 }
 
+type AboutTab = 'about' | 'support';
+
 const team: TeamMember[] = [
   {
     name: 'Bohdan Kushnir',
     role: 'Frontend Engineer',
     photo: '/img/Bohdan.png',
-    bio: 'Відповідає за магію інтерфейсу та щоб футер зникав, коли треба. Група OI-24.',
+    bio: 'Відповідає за інтерфейс, адаптивність і зручний користувацький досвід.',
   },
   {
     name: 'Valeria Sadkova',
     role: 'Backend Engineer',
     photo: '/img/Valeria.png',
-    bio: 'Архітектор серверної логіки та баз даних. Тримає всі метчі під контролем.',
+    bio: 'Працює з базою даних, логікою профілів, метчів і безпекою акаунтів.',
   },
   {
     name: 'Andriy Lemeh',
     role: 'Backend Engineer',
     photo: '/img/AndriyPython.png',
-    bio: 'Майстер Python та API. Забезпечує швидку та надійну роботу нашого бекенду.',
+    bio: 'Відповідає за API, обробку даних і стабільну роботу серверної частини.',
   },
   {
     name: 'Artem Malkovets',
     role: 'UI/UX Designer',
     photo: '/img/Artem.png',
-    bio: 'Творець візуального стилю RoomMate. Glassmorphism та темна тема — його парафія.',
+    bio: 'Створює візуальну концепцію, структуру екранів і загальний стиль RoomMate.',
   },
   {
     name: 'Adriana Peniak',
     role: 'Business Analyst',
     photo: '/img/Adriana.png',
-    bio: 'Зєднує вимоги користувачів з технічними задачами. Визначає вектор розвитку.',
+    bio: 'Аналізує потреби користувачів і допомагає перетворити ідеї на функції.',
   },
 ];
 
-type AboutTab = 'about' | 'support';
-
-const About: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+const About: React.FC<{ onBack: () => void }> = () => {
   const [activeTab, setActiveTab] = useState<AboutTab>('about');
 
   const [supportForm, setSupportForm] = useState({
@@ -78,116 +78,159 @@ ${supportForm.message}`
   };
 
   return (
-    <div className="about-container-new">
-      <div className="about-tabs">
-        <button
-          className={`about-tab-btn ${activeTab === 'about' ? 'active' : ''}`}
-          onClick={() => setActiveTab('about')}
-        >
-          About Us
-        </button>
+    <div className="about-pro-page">
+      <div className="about-pro-shell">
+        <div className="about-pro-tabs">
+          <button
+            type="button"
+            className={`about-pro-tab ${activeTab === 'about' ? 'active' : ''}`}
+            onClick={() => setActiveTab('about')}
+          >
+            About Us
+          </button>
 
-        <button
-          className={`about-tab-btn ${activeTab === 'support' ? 'active' : ''}`}
-          onClick={() => setActiveTab('support')}
-        >
-          Support
-        </button>
-      </div>
+          <button
+            type="button"
+            className={`about-pro-tab ${activeTab === 'support' ? 'active' : ''}`}
+            onClick={() => setActiveTab('support')}
+          >
+            Support
+          </button>
+        </div>
 
-      {activeTab === 'about' && (
-        <>
-          <header className="about-header-new">
-            <h1 className="about-title-main">Meet the RoomMate Crew</h1>
-            <p className="about-subtitle-main">
-              Ми — команда студентів OI-24, які вирішили змінити спосіб пошуку
-              співмешканців.
-            </p>
-          </header>
-
-          <section className="about-section-new mission-section-new">
-            <div className="glass-card mission-card">
-              <div className="mission-icon">🎯</div>
-              <h2>Our Mission</h2>
+        {activeTab === 'about' && (
+          <>
+            <section className="about-pro-hero">
+              <span className="about-pro-kicker">RoomMate Team</span>
+              <h1>Meet the RoomMate Crew</h1>
               <p>
-                Створити прозору, безпечну та технологічну платформу, де кожен
-                студент зможе знайти не просто співмешканця, а справжнього
-                однодумця. Ми віримо, що правильне оточення — це 50% успіху у
-                навчанні.
+                Ми — команда студентів OI-24, які створюють сучасну платформу
+                для безпечного, зручного та розумного пошуку співмешканців.
               </p>
-            </div>
-          </section>
 
-          <section className="about-section-new team-section-new">
-            <h2 className="section-title-alt">Our Team</h2>
-
-            <div className="team-grid-new">
-              {team.map((member, index) => (
-                <div key={index} className="glass-card team-card-new">
-                  <div className="team-photo-wrap">
-                    <div className="photo-ring">
-                      <img
-                        src={member.photo}
-                        alt={member.name}
-                        className="team-photo-img"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="team-info-new">
-                    <h3 className="member-name-new">{member.name}</h3>
-                    <p className="member-role-new">{member.role}</p>
-                    <p className="member-bio-new">{member.bio}</p>
-                  </div>
+              <div className="about-pro-stats">
+                <div>
+                  <strong>5</strong>
+                  <span>Team members</span>
                 </div>
-              ))}
-            </div>
-          </section>
+                <div>
+                  <strong>OI-24</strong>
+                  <span>Student group</span>
+                </div>
+                <div>
+                  <strong>RoomMate</strong>
+                  <span>Startup project</span>
+                </div>
+              </div>
+            </section>
 
-          <section className="about-section-new facts-section-new">
-            <h2 className="section-title-alt">Frequently Asked Questions</h2>
-
-            <div className="faq-list-new">
-              <details className="faq-item-new glass-card">
-                <summary>Як працює алгоритм підбору (Match)?</summary>
+            <section className="about-pro-mission">
+              <div className="about-pro-mission-icon">🎯</div>
+              <div>
+                <span className="about-pro-kicker">Our Mission</span>
+                <h2>Зробити пошук співмешканця безпечним і комфортним</h2>
                 <p>
-                  Наш алгоритм аналізує ваші вподобання щодо бюджету, району,
-                  звичок (паління, тварини, графік) та розраховує відсоток
-                  сумісності (Compatibility Score).
+                  Ми хочемо створити прозору технологічну платформу, де студент
+                  може знайти не просто людину для оренди житла, а справді
+                  сумісного співмешканця за стилем життя, бюджетом, районом,
+                  звичками та очікуваннями.
                 </p>
-              </details>
+              </div>
+            </section>
 
-              <details className="faq-item-new glass-card">
-                <summary>Чи це безкоштовно для студентів?</summary>
-                <p>
-                  Так! Проект розробляється як студентська ініціатива, тому
-                  базовий пошук та спілкування завжди будуть безкоштовними.
-                </p>
-              </details>
-            </div>
-          </section>
-        </>
-      )}
+            <section className="about-pro-section">
+              <div className="about-pro-section-head">
+                <span className="about-pro-kicker">Our Team</span>
+                <h2>Команда проєкту</h2>
+              </div>
 
-      {activeTab === 'support' && (
-        <div className="support-container">
-          <header className="about-header-new">
-            <h1 className="about-title-main">Support Center</h1>
-            <p className="about-subtitle-main">
-              Ми завжди готові допомогти. Обери зручний спосіб зв'язку.
-            </p>
-          </header>
+              <div className="about-pro-team-grid">
+                {team.map(member => (
+                  <article key={member.name} className="about-pro-team-card">
+                    <div className="about-pro-photo-ring">
+                      <img src={member.photo} alt={member.name} />
+                    </div>
+                    <h3>{member.name}</h3>
+                    <span>{member.role}</span>
+                    <p>{member.bio}</p>
+                  </article>
+                ))}
+              </div>
+            </section>
 
-          <section className="about-section-new">
-            <div className="support-channels">
-              <div className="glass-card support-card">
-                <div className="support-icon">✉️</div>
-                <h3>Email</h3>
-                <p>Напиши нам на пошту — відповідаємо протягом 24 годин.</p>
+            <section className="about-pro-section">
+              <div className="about-pro-section-head">
+                <span className="about-pro-kicker">FAQ</span>
+                <h2>Frequently Asked Questions</h2>
+              </div>
 
+              <div className="about-pro-faq-list">
+                <details className="about-pro-faq">
+                  <summary>Як працює алгоритм підбору Match?</summary>
+                  <p>
+                    Система аналізує бюджет, райони, стиль життя, звички,
+                    наявність тварин, red flags і налаштування сумісності, після
+                    чого формує compatibility score. Це допомагає швидше
+                    зрозуміти, наскільки людина підходить для спільного
+                    проживання.
+                  </p>
+                </details>
+
+                <details className="about-pro-faq">
+                  <summary>
+                    Як система визначає, наскільки легко буде знайти співмешканця?
+                  </summary>
+                  <p>
+                    RoomMate враховує місто, район, бюджет, бажаний вік, стать,
+                    стиль життя, ставлення до тварин, куріння, вечірок, роботи з
+                    дому та небажані риси. На основі цих параметрів система
+                    показує орієнтовний відсоток складності пошуку: чим гнучкіші
+                    критерії, тим вищий шанс швидко знайти сумісного
+                    співмешканця. Якщо параметри занадто вузькі, сервіс підказує,
+                    що пошук може бути складнішим, і допомагає зрозуміти, що
+                    можна розширити: район, бюджет або частину фільтрів.
+                  </p>
+                </details>
+
+                <details className="about-pro-faq">
+                  <summary>Чи можна приховати точну адресу житла?</summary>
+                  <p>
+                    Так. У профілі може відображатися лише приблизна адреса, а
+                    точна адреса відкривається тільки після метчу, переписки та
+                    згоди власника житла.
+                  </p>
+                </details>
+
+                <details className="about-pro-faq">
+                  <summary>Чи проєкт безкоштовний для студентів?</summary>
+                  <p>
+                    Так, базовий пошук співмешканців, перегляд профілів і
+                    спілкування залишаються безкоштовними.
+                  </p>
+                </details>
+              </div>
+            </section>
+          </>
+        )}
+
+        {activeTab === 'support' && (
+          <>
+            <section className="about-pro-hero support-hero">
+              <span className="about-pro-kicker">Support Center</span>
+              <h1>How can we help?</h1>
+              <p>
+                Напиши нам, якщо маєш питання, знайшла баг або хочеш
+                запропонувати покращення для RoomMate.
+              </p>
+            </section>
+
+            <section className="support-pro-grid">
+              <article className="support-pro-card">
+                <div className="support-pro-icon">✉️</div>
+                <h3>Email Support</h3>
+                <p>Найкращий спосіб для детального опису проблеми.</p>
                 <button
                   type="button"
-                  className="support-link support-link-button"
                   onClick={() =>
                     openGmail(
                       'support@roommate.ua',
@@ -198,32 +241,27 @@ ${supportForm.message}`
                 >
                   support@roommate.ua
                 </button>
-              </div>
+              </article>
 
-              <div className="glass-card support-card">
-                <div className="support-icon">💬</div>
+              <article className="support-pro-card">
+                <div className="support-pro-icon">💬</div>
                 <h3>Telegram</h3>
-                <p>Швидкий зв'язок з командою підтримки у Telegram.</p>
+                <p>Швидкий зв’язок із командою підтримки.</p>
                 <a
                   href="https://t.me/roommate_support"
                   target="_blank"
                   rel="noreferrer"
-                  className="support-link"
                 >
                   @roommate_support
                 </a>
-              </div>
+              </article>
 
-              <div className="glass-card support-card">
-                <div className="support-icon">🐛</div>
-                <h3>Повідомити про баг</h3>
-                <p>
-                  Знайшов проблему? Розкажи нам — ми виправимо якомога швидше.
-                </p>
-
+              <article className="support-pro-card">
+                <div className="support-pro-icon">🐛</div>
+                <h3>Bug Report</h3>
+                <p>Повідом про помилку, і ми виправимо її якнайшвидше.</p>
                 <button
                   type="button"
-                  className="support-link support-link-button"
                   onClick={() =>
                     openGmail(
                       'bugs@roommate.ua',
@@ -239,28 +277,24 @@ ${supportForm.message}`
                 >
                   bugs@roommate.ua
                 </button>
+              </article>
+            </section>
+
+            <section className="support-pro-form-card">
+              <div>
+                <span className="about-pro-kicker">Contact Form</span>
+                <h2>Написати в підтримку</h2>
+                <p>Заповни форму — ми відкриємо Gmail з уже готовим листом.</p>
               </div>
-            </div>
-          </section>
 
-          <section className="about-section-new">
-            <div className="glass-card support-form-card">
-              <h2 className="support-form-title">Написати в підтримку</h2>
-              <p className="support-form-subtitle">
-                Заповни форму — ми відкриємо Gmail з уже готовим листом.
-              </p>
-
-              <form className="support-form" onSubmit={handleSupportSubmit}>
-                <div className="support-form-row">
+              <form className="support-pro-form" onSubmit={handleSupportSubmit}>
+                <div className="support-pro-row">
                   <input
                     type="text"
                     placeholder="Твоє ім’я"
                     value={supportForm.name}
-                    onChange={(e) =>
-                      setSupportForm({
-                        ...supportForm,
-                        name: e.target.value,
-                      })
+                    onChange={e =>
+                      setSupportForm({ ...supportForm, name: e.target.value })
                     }
                     required
                   />
@@ -269,11 +303,8 @@ ${supportForm.message}`
                     type="email"
                     placeholder="Твій email"
                     value={supportForm.email}
-                    onChange={(e) =>
-                      setSupportForm({
-                        ...supportForm,
-                        email: e.target.value,
-                      })
+                    onChange={e =>
+                      setSupportForm({ ...supportForm, email: e.target.value })
                     }
                     required
                   />
@@ -282,62 +313,51 @@ ${supportForm.message}`
                 <textarea
                   placeholder="Опиши своє питання або проблему..."
                   value={supportForm.message}
-                  onChange={(e) =>
-                    setSupportForm({
-                      ...supportForm,
-                      message: e.target.value,
-                    })
+                  onChange={e =>
+                    setSupportForm({ ...supportForm, message: e.target.value })
                   }
                   required
                 />
 
-                <button type="submit" className="support-submit-btn">
-                  ✉️ Відкрити Gmail
-                </button>
+                <button type="submit">✉️ Відкрити Gmail</button>
               </form>
-            </div>
-          </section>
+            </section>
 
-          <section className="about-section-new">
-            <h2 className="section-title-alt">Часті питання</h2>
+            <section className="about-pro-section">
+              <div className="about-pro-section-head">
+                <span className="about-pro-kicker">Help</span>
+                <h2>Часті питання</h2>
+              </div>
 
-            <div className="faq-list-new">
-              <details className="faq-item-new glass-card">
-                <summary>Як видалити акаунт?</summary>
-                <p>
-                  Перейди в Налаштування → Акаунт → Видалити акаунт. Усі твої
-                  дані будуть повністю видалені протягом 7 днів.
-                </p>
-              </details>
+              <div className="about-pro-faq-list">
+                <details className="about-pro-faq">
+                  <summary>Як видалити акаунт?</summary>
+                  <p>
+                    Перейди в Settings → Security & Delete Account → Delete
+                    Account і підтвердь дію.
+                  </p>
+                </details>
 
-              <details className="faq-item-new glass-card">
-                <summary>Не можу увійти в акаунт — що робити?</summary>
-                <p>
-                  Спробуй скинути пароль через "Забув пароль" на сторінці
-                  входу. Якщо проблема залишається — напиши на
-                  support@roommate.ua.
-                </p>
-              </details>
+                <details className="about-pro-faq">
+                  <summary>Не можу увійти в акаунт — що робити?</summary>
+                  <p>
+                    Перевір email і пароль. Якщо проблема залишається — напиши
+                    в підтримку.
+                  </p>
+                </details>
 
-              <details className="faq-item-new glass-card">
-                <summary>Як поскаржитися на користувача?</summary>
-                <p>
-                  Відкрий профіль користувача, натисни "⋯" і обери
-                  "Поскаржитись". Ми розглянемо скаргу протягом 48 годин.
-                </p>
-              </details>
-
-              <details className="faq-item-new glass-card">
-                <summary>Мої повідомлення не надсилаються</summary>
-                <p>
-                  Перевір підключення до інтернету. Якщо проблема залишається —
-                  очисти кеш браузера або напиши нам на bugs@roommate.ua.
-                </p>
-              </details>
-            </div>
-          </section>
-        </div>
-      )}
+                <details className="about-pro-faq">
+                  <summary>Як поскаржитися на користувача?</summary>
+                  <p>
+                    У майбутньому це можна буде зробити через профіль
+                    користувача або чат.
+                  </p>
+                </details>
+              </div>
+            </section>
+          </>
+        )}
+      </div>
     </div>
   );
 };

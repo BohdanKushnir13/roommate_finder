@@ -7,42 +7,61 @@ interface SecurityViewProps {
   onBack: () => void;
 }
 
-const SecurityView: React.FC<SecurityViewProps> = ({ onBack }) => {
-  const [section, setSection] = useState<null | 'password' | 'login' | 'delete'>(null);
+type SecuritySection = null | 'password' | 'login' | 'delete';
 
-  // Change password
-  const [pwForm, setPwForm] = useState({ current: '', next: '', confirm: '' });
+const SecurityView: React.FC<SecurityViewProps> = ({ onBack }) => {
+  const [section, setSection] = useState<SecuritySection>(null);
+
+  const [pwForm, setPwForm] = useState({
+    current: '',
+    next: '',
+    confirm: '',
+  });
+
   const [pwMsg, setPwMsg] = useState<{ text: string; ok: boolean } | null>(null);
 
-  // Change login (email)
-  const [loginForm, setLoginForm] = useState({ newEmail: '', password: '' });
+  const [loginForm, setLoginForm] = useState({
+    newEmail: '',
+    password: '',
+  });
+
   const [loginMsg, setLoginMsg] = useState<{ text: string; ok: boolean } | null>(null);
 
-  // Delete account
   const [deleteConfirm, setDeleteConfirm] = useState('');
   const [deleteMsg, setDeleteMsg] = useState<{ text: string; ok: boolean } | null>(null);
+
+  const toggle = (targetSection: SecuritySection) => {
+    setSection(prev => (prev === targetSection ? null : targetSection));
+  };
 
   const handleChangePassword = async () => {
     if (!pwForm.current || !pwForm.next || !pwForm.confirm) {
       setPwMsg({ text: 'Fill in all fields.', ok: false });
       return;
     }
+
     if (pwForm.next !== pwForm.confirm) {
       setPwMsg({ text: 'New passwords do not match.', ok: false });
       return;
     }
+
     if (pwForm.next.length < 6) {
       setPwMsg({ text: 'Password must be at least 6 characters.', ok: false });
       return;
     }
 
     setPwMsg({ text: 'Updating...', ok: true });
+
     try {
       await appService.updatePassword(pwForm.current, pwForm.next);
+
       setPwMsg({ text: 'Password changed successfully!', ok: true });
       setPwForm({ current: '', next: '', confirm: '' });
     } catch (error: any) {
-      setPwMsg({ text: error.message || 'Failed to update password', ok: false });
+      setPwMsg({
+        text: error.message || 'Failed to update password',
+        ok: false,
+      });
     }
   };
 
@@ -51,20 +70,30 @@ const SecurityView: React.FC<SecurityViewProps> = ({ onBack }) => {
       setLoginMsg({ text: 'Fill in all fields.', ok: false });
       return;
     }
+
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
     if (!emailRegex.test(loginForm.newEmail)) {
       setLoginMsg({ text: 'Enter a valid email address.', ok: false });
       return;
     }
 
     setLoginMsg({ text: 'Updating...', ok: true });
+
     try {
       await appService.updateEmail(loginForm.password, loginForm.newEmail);
 
-      setLoginMsg({ text: 'Email update initiated. Please check your inbox (both old and new) to confirm.', ok: true });
+      setLoginMsg({
+        text: 'Email update initiated. Please check your inbox to confirm.',
+        ok: true,
+      });
+
       setLoginForm({ newEmail: '', password: '' });
     } catch (error: any) {
-      setLoginMsg({ text: error.message || 'Failed to update email', ok: false });
+      setLoginMsg({
+        text: error.message || 'Failed to update email',
+        ok: false,
+      });
     }
   };
 
@@ -74,35 +103,65 @@ const SecurityView: React.FC<SecurityViewProps> = ({ onBack }) => {
       return;
     }
 
-    setDeleteMsg({ text: 'Deleting your account and all related data...', ok: true });
+    setDeleteMsg({
+      text: 'Deleting your account and all related data...',
+      ok: true,
+    });
 
     try {
       await appService.deleteAccount();
-
       setDeleteConfirm('');
-
     } catch (error: any) {
-      setDeleteMsg({ text: error.message || 'Failed to delete account', ok: false });
+      setDeleteMsg({
+        text: error.message || 'Failed to delete account',
+        ok: false,
+      });
     }
   };
 
-  const toggle = (s: typeof section) => setSection(prev => prev === s ? null : s);
-
   return (
-    <div className="sec-wrap">
-      <div className="glass-card sec-card">
-        <div className="sec-header">
-          <button className="sec-back-btn" onClick={onBack}>← Back</button>
-          <h2 className="sec-title">Security &amp; Delete Account</h2>
+    <div className="sec-page">
+      <section className="sec-hero">
+        <button type="button" className="sec-back-btn" onClick={onBack}>
+          ← Back
+        </button>
+
+        <div className="sec-hero-content">
+          <span className="sec-kicker">Account Protection</span>
+          <h1>Security &amp; Delete Account</h1>
+          <p>
+            Manage your password, login email and account deletion settings in a
+            safe place.
+          </p>
         </div>
 
-        <div className="settings-list">
-
-          {/* Change Password */}
-          <div className="settings-item" onClick={() => toggle('password')}>
-            <span>Change Password</span>
-            <span className="arrow">{section === 'password' ? '↑' : '↓'}</span>
+        <div className="sec-status-card">
+          <span className="sec-status-dot" />
+          <div>
+            <strong>Protected</strong>
+            <small>Security settings active</small>
           </div>
+        </div>
+      </section>
+
+      <section className="sec-grid">
+        <article className={`sec-action-card ${section === 'password' ? 'open' : ''}`}>
+          <button
+            type="button"
+            className="sec-action-head"
+            onClick={() => toggle('password')}
+          >
+            <div className="sec-action-left">
+              <span className="sec-icon violet">🔑</span>
+              <div>
+                <h3>Change Password</h3>
+                <p>Update your password to keep your account secure.</p>
+              </div>
+            </div>
+
+            <span className="sec-arrow">{section === 'password' ? '↑' : '↓'}</span>
+          </button>
+
           {section === 'password' && (
             <div className="sec-form">
               <input
@@ -112,6 +171,7 @@ const SecurityView: React.FC<SecurityViewProps> = ({ onBack }) => {
                 onChange={e => setPwForm({ ...pwForm, current: e.target.value })}
                 className="sv-input"
               />
+
               <input
                 type="password"
                 placeholder="New password"
@@ -119,6 +179,7 @@ const SecurityView: React.FC<SecurityViewProps> = ({ onBack }) => {
                 onChange={e => setPwForm({ ...pwForm, next: e.target.value })}
                 className="sv-input"
               />
+
               <input
                 type="password"
                 placeholder="Confirm new password"
@@ -126,16 +187,37 @@ const SecurityView: React.FC<SecurityViewProps> = ({ onBack }) => {
                 onChange={e => setPwForm({ ...pwForm, confirm: e.target.value })}
                 className="sv-input"
               />
-              {pwMsg && <p className={`sv-pw-msg ${pwMsg.ok ? 'ok' : 'err'}`}>{pwMsg.text}</p>}
-              <button className="sv-pw-btn" onClick={handleChangePassword}>Save Password</button>
+
+              {pwMsg && (
+                <p className={`sv-pw-msg ${pwMsg.ok ? 'ok' : 'err'}`}>
+                  {pwMsg.text}
+                </p>
+              )}
+
+              <button type="button" className="sv-pw-btn" onClick={handleChangePassword}>
+                Save Password
+              </button>
             </div>
           )}
+        </article>
 
-          {/* Change Login */}
-          <div className="settings-item" onClick={() => toggle('login')}>
-            <span>Change Login (Email)</span>
-            <span className="arrow">{section === 'login' ? '↑' : '↓'}</span>
-          </div>
+        <article className={`sec-action-card ${section === 'login' ? 'open' : ''}`}>
+          <button
+            type="button"
+            className="sec-action-head"
+            onClick={() => toggle('login')}
+          >
+            <div className="sec-action-left">
+              <span className="sec-icon blue">✉️</span>
+              <div>
+                <h3>Change Login Email</h3>
+                <p>Use a new email address for signing in.</p>
+              </div>
+            </div>
+
+            <span className="sec-arrow">{section === 'login' ? '↑' : '↓'}</span>
+          </button>
+
           {section === 'login' && (
             <div className="sec-form">
               <input
@@ -145,6 +227,7 @@ const SecurityView: React.FC<SecurityViewProps> = ({ onBack }) => {
                 onChange={e => setLoginForm({ ...loginForm, newEmail: e.target.value })}
                 className="sv-input"
               />
+
               <input
                 type="password"
                 placeholder="Confirm with your password"
@@ -152,21 +235,44 @@ const SecurityView: React.FC<SecurityViewProps> = ({ onBack }) => {
                 onChange={e => setLoginForm({ ...loginForm, password: e.target.value })}
                 className="sv-input"
               />
-              {loginMsg && <p className={`sv-pw-msg ${loginMsg.ok ? 'ok' : 'err'}`}>{loginMsg.text}</p>}
-              <button className="sv-pw-btn" onClick={handleChangeLogin}>Update Email</button>
+
+              {loginMsg && (
+                <p className={`sv-pw-msg ${loginMsg.ok ? 'ok' : 'err'}`}>
+                  {loginMsg.text}
+                </p>
+              )}
+
+              <button type="button" className="sv-pw-btn" onClick={handleChangeLogin}>
+                Update Email
+              </button>
             </div>
           )}
+        </article>
 
-          {/* Delete Account */}
-          <div className="settings-item sec-danger-item" onClick={() => toggle('delete')}>
-            <span>Delete Account</span>
-            <span className="arrow">{section === 'delete' ? '↑' : '↓'}</span>
-          </div>
+        <article className={`sec-action-card sec-danger-card ${section === 'delete' ? 'open' : ''}`}>
+          <button
+            type="button"
+            className="sec-action-head"
+            onClick={() => toggle('delete')}
+          >
+            <div className="sec-action-left">
+              <span className="sec-icon danger">🗑️</span>
+              <div>
+                <h3>Delete Account</h3>
+                <p>Permanently remove your profile, matches and chats.</p>
+              </div>
+            </div>
+
+            <span className="sec-arrow danger">{section === 'delete' ? '↑' : '↓'}</span>
+          </button>
+
           {section === 'delete' && (
             <div className="sec-form sec-danger-form">
               <p className="sec-danger-warning">
-                ⚠️ This action is <strong>irreversible</strong>. All your data, matches, and chats will be permanently deleted.
+                ⚠️ This action is <strong>irreversible</strong>. All your data,
+                matches and chats will be permanently deleted.
               </p>
+
               <input
                 type="text"
                 placeholder='Type "DELETE" to confirm'
@@ -174,15 +280,24 @@ const SecurityView: React.FC<SecurityViewProps> = ({ onBack }) => {
                 onChange={e => setDeleteConfirm(e.target.value)}
                 className="sv-input"
               />
-              {deleteMsg && <p className={`sv-pw-msg ${deleteMsg.ok ? 'ok' : 'err'}`}>{deleteMsg.text}</p>}
-              <button className="sv-pw-btn sec-delete-btn" onClick={handleDeleteAccount}>
+
+              {deleteMsg && (
+                <p className={`sv-pw-msg ${deleteMsg.ok ? 'ok' : 'err'}`}>
+                  {deleteMsg.text}
+                </p>
+              )}
+
+              <button
+                type="button"
+                className="sv-pw-btn sec-delete-btn"
+                onClick={handleDeleteAccount}
+              >
                 Delete My Account
               </button>
             </div>
           )}
-
-        </div>
-      </div>
+        </article>
+      </section>
     </div>
   );
 };

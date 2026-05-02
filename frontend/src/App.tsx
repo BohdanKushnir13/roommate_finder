@@ -1,3 +1,4 @@
+/* App.tsx */
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import Landing from './pages/Landing';
@@ -11,6 +12,7 @@ import MatchesView from './components/MatchesView';
 import MapPanel from './components/MapPanel';
 import MobileNav from './components/MobileNav';
 import About from './pages/About';
+import SecurityView from './components/SecurityView';
 import { ChatThread, UserProfile } from './data/types';
 import { appService, MyProfileData } from './backend/appService';
 import './App.css';
@@ -22,7 +24,8 @@ type View =
   | 'app'
   | 'about'
   | 'my-profile'
-  | 'settings';
+  | 'settings'
+  | 'security';
 
 type AppTab = 'swipe' | 'chats' | 'search' | 'matches' | 'map';
 
@@ -43,7 +46,8 @@ const getSavedView = (): View => {
     saved === 'app' ||
     saved === 'about' ||
     saved === 'my-profile' ||
-    saved === 'settings'
+    saved === 'settings' ||
+    saved === 'security'
   ) {
     return saved;
   }
@@ -368,6 +372,10 @@ function App() {
         <main className={`main-content ${isLoggedIn ? 'with-sidebar' : ''}`}>
           {view === 'about' && <About onBack={() => setView('settings')} />}
 
+          {view === 'security' && (
+            <SecurityView onBack={() => setView('settings')} />
+          )}
+
           {view === 'landing' && (
             <Landing onStart={() => setView('login')} />
           )}
@@ -400,96 +408,6 @@ function App() {
                   }}
                 />
               </div>
-
-              <div className="profile-base-info compact">
-                <div className="glass-card profile-info-card expanded-card">
-                  <div className="profile-photo-center-wrap">
-                    <div className="photo-ring large center">
-                      <img
-                        src={myProfileData.avatarUrl}
-                        alt="Me"
-                        className="team-photo-img"
-                      />
-                    </div>
-                  </div>
-
-                  {!isEditingBase ? (
-                    <div className="profile-info-static full-width-info">
-                      <h2 className="profile-panel-name center-text">
-                        {myProfileData.name}, {myProfileData.age}
-                      </h2>
-
-                      <p
-                        className="profile-panel-bio center-text"
-                        style={{ margin: '15px 0' }}
-                      >
-                        {myProfileData.bio || 'Опис профілю ще не заповнений.'}
-                      </p>
-
-                      <div className="profile-actions-row">
-                        <button
-                          className="cta-button"
-                          onClick={() => setIsEditingBase(true)}
-                        >
-                          Change Info
-                        </button>
-
-                        <button className="cta-button">
-                          Change photo
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="profile-info-edit">
-                      <input
-                        type="text"
-                        value={myProfileData.name}
-                        onChange={(e) =>
-                          setMyProfileData({
-                            ...myProfileData,
-                            name: e.target.value,
-                          })
-                        }
-                        className="search-big-input"
-                        placeholder="Name"
-                      />
-
-                      <input
-                        type="number"
-                        value={myProfileData.age}
-                        onChange={(e) =>
-                          setMyProfileData({
-                            ...myProfileData,
-                            age: Number(e.target.value),
-                          })
-                        }
-                        className="search-big-input"
-                        placeholder="Age"
-                      />
-
-                      <textarea
-                        value={myProfileData.bio}
-                        onChange={(e) =>
-                          setMyProfileData({
-                            ...myProfileData,
-                            bio: e.target.value,
-                          })
-                        }
-                        className="search-big-input"
-                        style={{ minHeight: '100px' }}
-                        placeholder="Bio"
-                      />
-
-                      <button
-                        className="cta-button save-btn"
-                        onClick={saveProfileInfo}
-                      >
-                        Save Info
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
             </div>
           )}
 
@@ -512,11 +430,12 @@ function App() {
                     <span className="arrow">→</span>
                   </div>
 
+                  {/* Security & Delete Account — замість Account & Personal Data */}
                   <div
                     className="settings-item"
-                    onClick={() => setView('my-profile')}
+                    onClick={() => setView('security')}
                   >
-                    <span>{t('settings.accountData')}</span>
+                    <span>Security &amp; Delete Account</span>
                     <span className="arrow">→</span>
                   </div>
 

@@ -1,15 +1,36 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polygon, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './MapPanel.css';
 
-// Фікс розміру мапи
+// Фікс розміру мапи — викликає invalidateSize при кожній зміні розміру контейнера
 const MapResizer: React.FC = () => {
   const map = useMap();
+
   useEffect(() => {
-    setTimeout(() => map.invalidateSize(), 100);
+    // Одразу при монтуванні
+    map.invalidateSize();
+
+    // Через 100мс (на випадок CSS transitions)
+    const t1 = setTimeout(() => map.invalidateSize(), 100);
+    // Ще раз через 300мс (на випадок sticky/layout перерахунку)
+    const t2 = setTimeout(() => map.invalidateSize(), 300);
+
+    // ResizeObserver — перераховує при будь-якій зміні розміру контейнера
+    const container = map.getContainer();
+    const observer = new ResizeObserver(() => {
+      map.invalidateSize();
+    });
+    observer.observe(container);
+
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      observer.disconnect();
+    };
   }, [map]);
+
   return null;
 };
 
@@ -135,7 +156,6 @@ const MapPanel: React.FC<Props> = ({ mode, selectedDistricts }) => {
     return () => obs.disconnect();
   }, []);
 
-  // Конвертуємо англійські назви в українські
   const mappedDistricts = selectedDistricts.map(d => DISTRICT_NAME_MAP[d] ?? d);
 
   const reverseGeocode = async (lat: number, lng: number) => {
@@ -173,14 +193,12 @@ const MapPanel: React.FC<Props> = ({ mode, selectedDistricts }) => {
         </div>
       </div>
 
-      {/* Адреса маркера */}
       {mode === 'has-flat' && markerPos && (
         <div className="map-address-badge">
           📍 {address || 'Визначення адреси...'}
         </div>
       )}
 
-      {/* Легенда районів — використовуємо mappedDistricts */}
       {mode === 'looking' && mappedDistricts.length > 0 && (
         <div className="map-legend">
           {mappedDistricts.map(d => (
@@ -213,14 +231,12 @@ const MapPanel: React.FC<Props> = ({ mode, selectedDistricts }) => {
 
           <ClickHandler onMapClick={handleMapClick} />
 
-          {/* Режим "маю квартиру" — точка */}
           {mode === 'has-flat' && markerPos && (
             <Marker position={markerPos} icon={customIcon}>
               <Popup>{address || 'Ваша квартира'}</Popup>
             </Marker>
           )}
 
-          {/* Режим "шукаю" — обведені райони — використовуємо mappedDistricts */}
           {mode === 'looking' && mappedDistricts.map(district => {
             const coords = DISTRICT_POLYGONS[district];
             if (!coords) return null;

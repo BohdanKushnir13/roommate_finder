@@ -1,3 +1,4 @@
+/* Preferences.tsx */
 import React, { useEffect, useRef, useState } from 'react';
 import { animate } from 'animejs';
 import './Preferences.css';
@@ -25,6 +26,16 @@ const calculateAge = (birthDate: string) => {
 
   return age;
 };
+
+const COMPAT_COLORS = [
+  { color: '#6366f1', shadow: 'rgba(99,102,241,0.35)' },
+  { color: '#14b8a6', shadow: 'rgba(20,184,166,0.35)' },
+  { color: '#f59e0b', shadow: 'rgba(245,158,11,0.35)' },
+  { color: '#ec4899', shadow: 'rgba(236,72,153,0.35)' },
+];
+
+const BUDGET_MIN_LIMIT = 2000;
+const BUDGET_MAX_LIMIT = 30000;
 
 const Preferences: React.FC<PreferencesProps> = ({ onSave }) => {
   const [name, setName] = useState('');
@@ -56,6 +67,9 @@ const Preferences: React.FC<PreferencesProps> = ({ onSave }) => {
   const age = calculateAge(birthDate);
 
   const mapMode = housingStatus === 'has_flat' ? 'has-flat' : 'looking';
+
+  const toPercent = (val: number) =>
+    ((val - BUDGET_MIN_LIMIT) / (BUDGET_MAX_LIMIT - BUDGET_MIN_LIMIT)) * 100;
 
   useEffect(() => {
     [
@@ -136,7 +150,7 @@ const Preferences: React.FC<PreferencesProps> = ({ onSave }) => {
     setMsg('');
 
     try {
-      if (!name.trim()) throw new Error('Введи ім’я');
+      if (!name.trim()) throw new Error("Введи ім'я");
       if (!email.trim()) throw new Error('Введи пошту');
       if (!phone.trim()) throw new Error('Введи телефон');
       if (!birthDate) throw new Error('Введи дату народження');
@@ -177,6 +191,13 @@ const Preferences: React.FC<PreferencesProps> = ({ onSave }) => {
       setSaving(false);
     }
   };
+
+  const compatItems = [
+    { label: 'Schedule',    value: schedule,    setter: setSchedule },
+    { label: 'Cleanliness', value: cleanliness, setter: setCleanliness },
+    { label: 'Noise',       value: noise,       setter: setNoise },
+    { label: 'Social',      value: social,      setter: setSocial },
+  ];
 
   return (
     <div className="pref-wrapper">
@@ -275,39 +296,54 @@ const Preferences: React.FC<PreferencesProps> = ({ onSave }) => {
           </div>
         </div>
 
+        {/* ===== BUDGET — dual range slider ===== */}
         <div className="section">
           <label className="label">Budget</label>
 
           <div className="budgetBox">
             <div className="flexRow">
-              <span>Min</span>
-              <span className="blueText">{budgetMin} грн</span>
+              <span>Monthly Budget</span>
+              <span className="blueText">
+                {budgetMin.toLocaleString()} – {budgetMax.toLocaleString()} грн
+              </span>
             </div>
 
-            <input
-              className="pref-range"
-              type="range"
-              min="2000"
-              max="30000"
-              step="500"
-              value={budgetMin}
-              onChange={e => setBudgetMin(Number(e.target.value))}
-            />
+            <div className="dual-slider-wrap">
+              <div className="dual-slider-track">
+                <div
+                  className="dual-slider-fill"
+                  style={{
+                    left:  `${toPercent(budgetMin)}%`,
+                    right: `${100 - toPercent(budgetMax)}%`,
+                  }}
+                />
+              </div>
 
-            <div className="flexRow">
-              <span>Max</span>
-              <span className="blueText">{budgetMax} грн</span>
+              <input
+                type="range"
+                className="dual-range dual-range--min"
+                min={BUDGET_MIN_LIMIT}
+                max={BUDGET_MAX_LIMIT}
+                step="500"
+                value={budgetMin}
+                onChange={e => {
+                  const v = Math.min(Number(e.target.value), budgetMax - 500);
+                  setBudgetMin(v);
+                }}
+              />
+              <input
+                type="range"
+                className="dual-range dual-range--max"
+                min={BUDGET_MIN_LIMIT}
+                max={BUDGET_MAX_LIMIT}
+                step="500"
+                value={budgetMax}
+                onChange={e => {
+                  const v = Math.max(Number(e.target.value), budgetMin + 500);
+                  setBudgetMax(v);
+                }}
+              />
             </div>
-
-            <input
-              className="pref-range"
-              type="range"
-              min="2000"
-              max="30000"
-              step="500"
-              value={budgetMax}
-              onChange={e => setBudgetMax(Number(e.target.value))}
-            />
           </div>
         </div>
 
@@ -347,28 +383,64 @@ const Preferences: React.FC<PreferencesProps> = ({ onSave }) => {
         </div>
 
         <div className="compat-list">
-          {[
-            ['Schedule', schedule, setSchedule],
-            ['Cleanliness', cleanliness, setCleanliness],
-            ['Noise', noise, setNoise],
-            ['Social', social, setSocial],
-          ].map(([label, value, setter]: any) => (
-            <div key={label} className="compat-item">
-              <div className="compat-item-header">
-                <span className="compat-item-label">{label}</span>
-                <span className="compat-item-badge">{value}%</span>
-              </div>
+          {compatItems.map(({ label, value, setter }, idx) => {
+            const { color, shadow } = COMPAT_COLORS[idx];
+            return (
+              <div key={label} className="compat-item">
+                <div className="compat-item-header">
+                  <span className="compat-item-label">{label}</span>
+                  <span className="compat-item-badge" style={{ color }}>{value}%</span>
+                </div>
 
-              <input
-                className="compat-range"
-                type="range"
-                min="0"
-                max="100"
-                value={value}
-                onChange={e => setter(Number(e.target.value))}
+                <div className="pretty-range-wrap">
+                  <div className="compat-track">
+                    <div
+                      className="compat-track-fill"
+                      style={{
+                        width: `${value}%`,
+                        background: `linear-gradient(90deg, ${color}99, ${color})`,
+                      }}
+                    />
+                  </div>
+
+                  <input
+                    className="compat-range"
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={value}
+                    style={
+                      {
+                        '--thumb-color': color,
+                        '--thumb-shadow': shadow,
+                      } as React.CSSProperties
+                    }
+                    onChange={e => setter(Number(e.target.value))}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="pref-total">
+          <div className="pref-total-label">Overall compatibility score</div>
+          <div className="pref-total-bar-wrap">
+            <div className="pref-total-bar">
+              <div
+                className="pref-total-fill"
+                style={{
+                  width: `${Math.round((schedule + cleanliness + noise + social) / 4)}%`,
+                }}
               />
             </div>
-          ))}
+            <span className="pref-total-val">
+              {Math.round((schedule + cleanliness + noise + social) / 4)}%
+            </span>
+          </div>
+          <p className="pref-total-hint">
+            Average of all 4 compatibility factors used during matching.
+          </p>
         </div>
       </div>
 

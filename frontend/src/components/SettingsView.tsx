@@ -1,3 +1,4 @@
+/* SettingsView.tsx */
 import React, { useState } from 'react';
 import './SettingsView.css';
 

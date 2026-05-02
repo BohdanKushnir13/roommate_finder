@@ -1,0 +1,238 @@
+/* src/components/SecurityView.css */
+
+.sec-wrap {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.sec-card {
+  padding: 32px;
+}
+
+.sec-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.sec-back-btn {
+  background: none;
+  border: 1px solid var(--border-color, #334155);
+  color: var(--text-secondary, #94a3b8);
+  padding: 7px 14px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.sec-back-btn:hover {
+  border-color: #6366f1;
+  color: #a5b4fc;
+}
+
+.sec-title {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--text-primary, #f8fafc);
+  margin: 0;
+}
+
+/* ── Form panel ── */
+.sec-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 16px;
+  margin-bottom: 4px;
+}
+
+/* ── Inputs ── */
+.sv-input {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 12px 16px;
+  color: var(--text-primary, #f8fafc);
+  font-size: 0.92rem;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+.sv-input::placeholder {
+  color: var(--text-faint, #475569);
+}
+
+.sv-input:focus {
+  border-color: #6366f1;
+  background: rgba(99, 102, 241, 0.06);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+}
+
+/* ── Message ── */
+.sv-pw-msg {
+  font-size: 0.83rem;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+
+.sv-pw-msg.ok {
+  background: rgba(16, 185, 129, 0.12);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.sv-pw-msg.err {
+  background: rgba(239, 68, 68, 0.1);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+/* ── Submit button ── */
+.sv-pw-btn {
+  align-self: stretch;
+  padding: 12px 20px;
+  background: #4f46e5;
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+  letter-spacing: 0.3px;
+  margin-top: 4px;
+}
+
+.sv-pw-btn:hover {
+  background: #4338ca;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35);
+}
+
+.sv-pw-btn:active {
+  transform: translateY(0);
+}
+
+/* ── Danger zone ── */
+.sec-danger-item {
+  color: #f87171 !important;
+  border: 1px solid rgba(248, 113, 113, 0.2) !important;
+}
+
+.sec-danger-item:hover {
+  background: rgba(239, 68, 68, 0.08) !important;
+}
+
+.sec-danger-form {
+  border: 1px solid rgba(248, 113, 113, 0.25) !important;
+  background: rgba(239, 68, 68, 0.04) !important;
+}
+
+.sec-danger-warning {
+  font-size: 0.87rem;
+  color: #fca5a5;
+  line-height: 1.6;
+  padding: 12px 14px;
+  background: rgba(239, 68, 68, 0.08);
+  border-radius: 10px;
+  border-left: 3px solid #ef4444;
+}
+
+.sec-danger-warning strong {
+  color: #f87171;
+}
+
+.sec-delete-btn {
+  background: #dc2626 !important;
+  box-shadow: none !important;
+}
+
+.sec-delete-btn:hover {
+  background: #b91c1c !important;
+  box-shadow: 0 4px 14px rgba(220, 38, 38, 0.35) !important;
+}
+
+/* ══════════════════════════════
+   LIGHT THEME
+   ══════════════════════════════ */
+body.light .sec-back-btn {
+  border-color: rgba(20, 184, 166, 0.3);
+  color: #64748b;
+}
+
+body.light .sec-back-btn:hover {
+  border-color: #0d9488;
+  color: #0d9488;
+}
+
+body.light .sec-title {
+  color: var(--text-primary);
+}
+
+body.light .sec-form {
+  background: rgba(20, 184, 166, 0.03);
+  border-color: rgba(20, 184, 166, 0.15);
+}
+
+body.light .sv-input {
+  background: #ffffff;
+  border-color: rgba(20, 184, 166, 0.25);
+  color: #0f172a;
+}
+
+body.light .sv-input::placeholder {
+  color: #94a3b8;
+}
+
+body.light .sv-input:focus {
+  border-color: #0d9488;
+  background: #f0fdfa;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.12);
+}
+
+body.light .sv-pw-btn {
+  background: linear-gradient(135deg, #14b8a6, #0d9488);
+  box-shadow: 0 2px 10px rgba(20, 184, 166, 0.25);
+}
+
+body.light .sv-pw-btn:hover {
+  background: linear-gradient(135deg, #0d9488, #0f766e);
+  box-shadow: 0 4px 14px rgba(20, 184, 166, 0.4);
+}
+
+body.light .sec-danger-form {
+  background: rgba(239, 68, 68, 0.03) !important;
+  border-color: rgba(239, 68, 68, 0.15) !important;
+}
+
+body.light .sec-danger-warning {
+  color: #dc2626;
+  background: rgba(239, 68, 68, 0.06);
+}
+
+body.light .sec-danger-warning strong {
+  color: #b91c1c;
+}
+
+body.light .sv-pw-msg.ok {
+  background: rgba(16, 185, 129, 0.08);
+  color: #059669;
+  border-color: rgba(16, 185, 129, 0.2);
+}
+
+body.light .sv-pw-msg.err {
+  background: rgba(239, 68, 68, 0.06);
+  color: #dc2626;
+  border-color: rgba(239, 68, 68, 0.15);
+}

@@ -15,6 +15,10 @@ import About from './pages/About';
 import SecurityView from './components/SecurityView';
 import { ChatThread, UserProfile } from './data/types';
 import { appService, MyProfileData } from './backend/appService';
+import PublicProfileView from './components/PublicProfileView';
+import { housingService, HousingDetails } from './backend/housingService';
+import MatchHistoryView from './components/MatchHistoryView';
+import { supabase } from './lib/supabaseClient';
 import './App.css';
 
 type View =
@@ -84,6 +88,9 @@ function App() {
   const [matches, setMatches] = useState<string[]>([]);
   const [chatIdsByUser, setChatIdsByUser] = useState<Record<string, string>>({});
   const [pendingLikesCount, setPendingLikesCount] = useState<number>(0);
+  const [selectedUserForProfile, setSelectedUserForProfile] = useState<UserProfile | null>(null);
+  const [selectedUserHousing, setSelectedUserHousing] = useState<HousingDetails | null>(null);
+  const [showMatchHistory, setShowMatchHistory] = useState(false);
 
   const [currentAuthUserId, setCurrentAuthUserId] = useState<string | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -134,6 +141,8 @@ function App() {
     setPendingLikesCount(0);
     setMyProfileData(DEFAULT_PROFILE);
     setIsEditingBase(false);
+    setSelectedUserForProfile(null);
+    setSelectedUserHousing(null);
   };
 
   const loadAppData = async (options?: { afterLogin?: boolean }) => {
@@ -299,6 +308,17 @@ function App() {
     setView('app');
   };
 
+  const handleOpenPublicProfile = async (user: UserProfile) => {
+    setSelectedUserForProfile(user);
+    try {
+      const housing = await housingService.getHousingDetailsIfMatched(user.id);
+      setSelectedUserHousing(housing);
+    } catch (error) {
+      console.error('Помилка завантаження житла:', error);
+      setSelectedUserHousing(null);
+    }
+  };
+
   const currentUser = users[0];
 
   const unreadChatsCount = chats.filter(chat =>
@@ -377,6 +397,54 @@ function App() {
         )}
 
         <main className={`main-content ${isLoggedIn ? 'with-sidebar' : ''}`}>
+
+          {/* ВІКНО ПУБЛІЧНОГО ПРОФІЛЮ */}
+          {selectedUserForProfile && (
+              <div style={{ position: 'absolute', inset: 0, zIndex: 100, overflowY: 'auto', backgroundColor: 'var(--bg-color)' }}>
+                <PublicProfileView
+                    user={selectedUserForProfile}
+                    housingDetails={selectedUserHousing}
+                    onClose={() => setSelectedUserForProfile(null)}
+
+                    // Передаємо функцію onLike ТІЛЬКИ якщо між вами ще немає відкритого чату (метчу)
+                    onLike={chatIdsByUser[selectedUserForProfile.id] ? undefined : async () => {
+                      if (currentAuthUserId) {
+                        await appService.likeUser(currentAuthUserId, selectedUserForProfile.id);
+                        await loadAppData(); // Оновлюємо дані (щоб з'явився чат, якщо лайк взаємний)
+                        setSelectedUserForProfile(null); // Закриваємо вікно після лайку
+                      }
+                    }}
+                />
+              </div>
+          )}
+
+          {/* ВІКНО ІСТОРІЇ МЕТЧІВ */}
+          {showMatchHistory && (
+              <div style={{ position: 'absolute', inset: 0, zIndex: 100, overflowY: 'auto', backgroundColor: isLight ? '#f8f9fa' : '#0f172a' }}>
+                <MatchHistoryView
+                    matchedUserIds={matches}
+                    allUsers={allUsers}
+                    onClose={() => setShowMatchHistory(false)}
+                    onOpenChat={(userId) => {
+                      setShowMatchHistory(false);
+                      setView('app');
+                      setTab('chats');
+                      // Опціонально: тут можна було б одразу робити цей чат активним, але перехід на вкладку вже працює
+                    }}
+                    onUnmatch={async (userId) => {
+                      try {
+                        // Викликаємо нашу SQL функцію
+                        await supabase.rpc('cancel_match', { target_user_id: userId });
+                        // Оновлюємо дані, щоб зник чат і метч
+                        await loadAppData();
+                      } catch (error) {
+                        console.error('Помилка при видаленні метчу:', error);
+                      }
+                    }}
+                />
+              </div>
+          )}
+
           {view === 'about' && <About onBack={() => setView('settings')} />}
 
           {view === 'security' && (
@@ -475,7 +543,7 @@ function App() {
                   <span className="settings-pro-arrow">→</span>
                 </button>
 
-                <button type="button" className="settings-pro-card">
+                <button type="button" className="settings-pro-card" onClick={() => setShowMatchHistory(true)}>
                   <div className="settings-pro-icon pink">💘</div>
                   <div>
                     <h3>{t('settings.matchHistory')}</h3>
@@ -598,10 +666,10 @@ function App() {
                     </div>
 
                     <button
-                      className="message-btn"
-                      onClick={() => setTab('chats')}
+                        className="message-btn"
+                        onClick={() => handleOpenPublicProfile(currentUser)}
                     >
-                      ✉ Send Message
+                      👤 Переглянути профіль
                     </button>
                   </div>
 
@@ -649,6 +717,7 @@ function App() {
               onSwipe={handleSwipe}
               onSendMessage={handleSendMessage}
               onlineUsers={onlineUsers}
+              onOpenProfile={handleOpenPublicProfile}
               onReadMessages={(partnerUserId) => {
                 if (currentUserId) {
                   const realChatId = chatIdsByUser[partnerUserId];
@@ -665,11 +734,29 @@ function App() {
           )}
 
           {view === 'app' && tab === 'matches' && (
-            <MatchesView
-              matchedUserIds={matches}
-              allUsers={allUsers}
-              onOpenChat={handleOpenChatWith}
-            />
+              <MatchesView
+                  currentUserId={currentAuthUserId!}
+                  allUsers={allUsers}
+                  onOpenProfile={handleOpenPublicProfile}
+
+                  onAccept={async (userId) => {
+                    if (currentAuthUserId) {
+                      await appService.likeUser(currentAuthUserId, userId); // Це створить взаємний метч і чат
+                      await loadAppData();
+                    }
+                  }}
+
+                  onReject={async (userId) => {
+                    if (currentAuthUserId) {
+                      // Видаляємо лайк цієї людини, щоб вона зникла зі списку
+                      await supabase
+                          .from('likes')
+                          .delete()
+                          .match({ liker_id: userId, liked_id: currentAuthUserId });
+                      await loadAppData();
+                    }
+                  }}
+              />
           )}
 
           {view === 'app' && tab === 'search' && (
@@ -681,8 +768,7 @@ function App() {
 
               <div className="search-results">
                 {allUsers.map((user) => (
-                  <div key={user.id} className="search-result-item">
-                    <img
+                    <div key={user.id} className="search-result-item" onClick={() => handleOpenPublicProfile(user)} style={{ cursor: 'pointer' }}>                    <img
                       src={user.avatarUrl}
                       alt={user.name}
                       className="search-avatar"
@@ -732,7 +818,7 @@ function App() {
           onProfileClick={() => setView('my-profile')}
           onSettingsClick={() => setView('settings')}
           chatCount={unreadChatsCount}
-          matchCount={unreadChatsCount}
+          matchCount={pendingLikesCount}
         />
       )}
     </div>

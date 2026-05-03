@@ -11,6 +11,7 @@ interface Props {
   onlineUsers: string[];
   onReadMessages: (threadId: string) => void;
   onDeleteMessage: (messageId: string) => void;
+  onOpenProfile: (user: UserProfile) => void;
 }
 
 const MY_BUDGET = {
@@ -106,6 +107,7 @@ const ChatView: React.FC<Props> = ({
   onlineUsers = [],
   onReadMessages,
   onDeleteMessage,
+  onOpenProfile,
 }) => {
   const [activeThread, setActiveThread] = useState<string | null>(
     threads[0]?.userId ?? null
@@ -320,11 +322,13 @@ const ChatView: React.FC<Props> = ({
                       }`}
                     >
                       {message.senderId !== 'me' && (
-                        <img
-                          src={activeUser.avatarUrl}
-                          className="bubble-avatar"
-                          alt=""
-                        />
+                          <img
+                              src={activeUser.avatarUrl}
+                              className="bubble-avatar"
+                              alt=""
+                              onClick={() => onOpenProfile(activeUser)}
+                              style={{ cursor: 'pointer' }}
+                          />
                       )}
 
                       <div

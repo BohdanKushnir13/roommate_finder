@@ -2,7 +2,7 @@ import React from 'react';
 import './MobileNav.css';
 
 type AppTab = 'swipe' | 'chats' | 'search' | 'matches' | 'map';
-type View = 'landing' | 'login' | 'preferences' | 'app' | 'about' | 'my-profile' | 'settings';
+type View = 'landing' | 'login' | 'preferences' | 'app' | 'about' | 'my-profile' | 'settings' | 'security';
 
 interface Props {
   active: AppTab;

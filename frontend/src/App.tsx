@@ -81,6 +81,7 @@ function App() {
   const [view, setView] = useState<View>(() => getSavedView());
   const [tab, setTab] = useState<AppTab>(() => getSavedTab());
   const [authChecking, setAuthChecking] = useState(true);
+  const [isTransitioning, setIsTransitioning] = useState(false);
 
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
@@ -161,8 +162,9 @@ function App() {
 
       if (data.isLoggedIn) {
         if (options?.afterLogin) {
-          setView('preferences');
+          setView('app');
           setTab('swipe');
+          setIsTransitioning(false);
         } else {
           const savedView = getSavedView();
           const savedTab = getSavedTab();
@@ -384,6 +386,11 @@ function App() {
       </header>
 
       <div className="app-body">
+        {isTransitioning && (
+          <div className="login-transition-overlay">
+            <div className="login-transition-spinner">🏠</div>
+          </div>
+        )}
         {isLoggedIn && (
           <Sidebar
             active={tab}
@@ -457,6 +464,7 @@ function App() {
 
           {view === 'login' && (
             <Login
+              onLoginStart={() => setIsTransitioning(true)}
               onLogin={() => {
                 setIsLoggedIn(true);
                 loadAppData({ afterLogin: true });
@@ -498,11 +506,10 @@ function App() {
                   </div>
 
                   <div>
-                    <span className="settings-pro-kicker">RoomMate Account</span>
+                    <span className="settings-pro-kicker">{t('settings.kicker')}</span>
                     <h1>{t('settings.title')}</h1>
                     <p>
-                      Керуй профілем, приватністю, мовою, темою та безпекою
-                      акаунта в одному місці.
+                      {t('settings.heroSub')}
                     </p>
                   </div>
                 </div>
@@ -510,7 +517,7 @@ function App() {
                 <div className="settings-pro-status">
                   <span className="settings-pro-status-dot" />
                   <div>
-                    <strong>Активний профіль</strong>
+                    <strong>{t('settings.activeProfile')}</strong>
                     <small>{myProfileData.name}</small>
                   </div>
                 </div>
@@ -525,7 +532,7 @@ function App() {
                   <div className="settings-pro-icon blue">👥</div>
                   <div>
                     <h3>{t('settings.about')}</h3>
-                    <p>Інформація про ідею, команду, підтримку та FAQ.</p>
+                    <p>{t('settings.aboutSub')}</p>
                   </div>
                   <span className="settings-pro-arrow">→</span>
                 </button>
@@ -537,8 +544,8 @@ function App() {
                 >
                   <div className="settings-pro-icon red">🔐</div>
                   <div>
-                    <h3>Security &amp; Delete Account</h3>
-                    <p>Зміна пароля, email та видалення акаунта.</p>
+                    <h3>{t('settings.security')}</h3>
+                    <p>{t('settings.securitySub')}</p>
                   </div>
                   <span className="settings-pro-arrow">→</span>
                 </button>
@@ -547,7 +554,7 @@ function App() {
                   <div className="settings-pro-icon pink">💘</div>
                   <div>
                     <h3>{t('settings.matchHistory')}</h3>
-                    <p>Перегляд попередніх метчів і сумісності.</p>
+                    <p>{t('settings.matchHistorySub')}</p>
                   </div>
                   <span className="settings-pro-arrow">→</span>
                 </button>
@@ -556,7 +563,7 @@ function App() {
                   <div className="settings-pro-icon violet">🌐</div>
                   <div className="settings-pro-control-content">
                     <h3>{t('settings.language')}</h3>
-                    <p>Обери мову інтерфейсу.</p>
+                    <p>{t('settings.languageSub')}</p>
 
                     <div className="settings-pro-language">
                       <button
@@ -592,7 +599,7 @@ function App() {
                       {isLight ? t('settings.themeDark') : t('settings.themeLight')}
                     </h3>
                     <p>
-                      Перемикай тему для комфортної роботи вдень або ввечері.
+                      {t('settings.themeSub')}
                     </p>
 
                     <button
@@ -615,7 +622,7 @@ function App() {
                   <div className="settings-pro-icon danger">🚪</div>
                   <div>
                     <h3>{t('settings.logout')}</h3>
-                    <p>Вийти з поточного акаунта RoomMate.</p>
+                    <p>{t('settings.logoutSub')}</p>
                   </div>
                 </button>
               </section>

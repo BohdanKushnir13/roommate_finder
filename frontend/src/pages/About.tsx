@@ -44,7 +44,7 @@ const team: TeamMember[] = [
   },
 ];
 
-const About: React.FC<{ onBack: () => void }> = () => {
+const About: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [activeTab, setActiveTab] = useState<AboutTab>('about');
 
   const [supportForm, setSupportForm] = useState({
@@ -80,6 +80,9 @@ ${supportForm.message}`
   return (
     <div className="about-pro-page">
       <div className="about-pro-shell">
+        <button className="about-mobile-back" onClick={onBack} aria-label="Назад">
+          ← Назад
+        </button>
         <div className="about-pro-tabs">
           <button
             type="button"

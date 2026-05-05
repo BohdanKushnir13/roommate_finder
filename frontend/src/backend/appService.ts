@@ -201,13 +201,23 @@ export const appService = {
   },
 
   async likeUser(likerId: string, likedId: string) {
-    const { error } = await supabase.from('likes').insert({
-      liker_id: likerId,
-      liked_id: likedId,
-    });
+  const { error } = await supabase.from('likes').insert({
+    liker_id: likerId,
+    liked_id: likedId,
+  });
 
-    if (error) throw error;
-  },
+  if (error) throw error;
+
+  // Перевіряємо чи є взаємний лайк
+  const { data } = await supabase
+    .from('likes')
+    .select('id')
+    .eq('liker_id', likedId)
+    .eq('liked_id', likerId)
+    .maybeSingle();
+
+  return { isMatch: !!data };
+},
 
   async sendMessage(chatId: string, senderId: string, text: string) {
     const { error } = await supabase.from('messages').insert({

@@ -2621,3 +2621,628 @@ textarea:not(:disabled) {
     max-width: 100%;
   }
 }
+/* =====================================================
+   LIGHT THEME — PROFILE PAGE FULL ADAPTATION
+   ===================================================== */
+
+/* Wrapper і карта */
+body.light .pref-wrapper,
+body.light .pref-wrapper-full {
+  background: transparent;
+}
+
+body.light .pref-card,
+body.light .pref-card-full {
+  background: #ffffff !important;
+  border-color: rgba(20, 184, 166, 0.2) !important;
+  box-shadow: 0 14px 40px rgba(20, 184, 166, 0.1) !important;
+}
+
+/* Вкладки */
+body.light .profile-tabs {
+  background: #f0fdf9;
+  border-color: rgba(20, 184, 166, 0.25);
+}
+
+body.light .profile-tab {
+  color: var(--text-secondary);
+  border-right-color: rgba(20, 184, 166, 0.2);
+}
+
+body.light .profile-tab:hover {
+  background: rgba(20, 184, 166, 0.08);
+  color: #0d9488;
+}
+
+body.light .profile-tab.active {
+  background: linear-gradient(135deg, #14b8a6, #0d9488);
+  color: #ffffff;
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.15);
+}
+
+/* Лейбли */
+body.light .basic-label,
+body.light .label.basic-label,
+body.light .label {
+  color: #374151 !important;
+}
+
+/* Інпути */
+body.light .basic-input,
+body.light .search-big-input.basic-input {
+  background: #f0fdf9 !important;
+  border-color: rgba(20, 184, 166, 0.3) !important;
+  color: #0f172a !important;
+}
+
+body.light .basic-input::placeholder {
+  color: #9ca3af !important;
+}
+
+body.light .basic-input:focus,
+body.light .search-big-input.basic-input:focus {
+  border-color: #0d9488 !important;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.15) !important;
+  background: #ffffff !important;
+}
+
+body.light .basic-input:not(:disabled),
+body.light .search-big-input:not(:disabled),
+body.light select:not(:disabled),
+body.light textarea:not(:disabled) {
+  border-color: rgba(20, 184, 166, 0.35) !important;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.08) !important;
+}
+
+body.light .basic-input:disabled,
+body.light .search-big-input:disabled,
+body.light select:disabled,
+body.light textarea:disabled {
+  background: #f8fffe !important;
+  border-color: rgba(20, 184, 166, 0.15) !important;
+  color: #6b7280 !important;
+  box-shadow: none !important;
+}
+
+/* Селекти */
+body.light select {
+  background: #f0fdf9 !important;
+  border-color: rgba(20, 184, 166, 0.3) !important;
+  color: #0f172a !important;
+}
+
+body.light select option {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+/* Textarea */
+body.light textarea.basic-input {
+  background: #f0fdf9 !important;
+  color: #0f172a !important;
+}
+
+/* Кнопки збереження */
+body.light .saveBtn,
+body.light .saveBtn-wide,
+body.light .avatar-upload-btn {
+  background: linear-gradient(135deg, #14b8a6, #0d9488) !important;
+  box-shadow: 0 8px 20px rgba(20, 184, 166, 0.28) !important;
+}
+
+body.light .saveBtn:hover,
+body.light .saveBtn-wide:hover,
+body.light .avatar-upload-btn:hover {
+  background: linear-gradient(135deg, #0d9488, #0f766e) !important;
+  box-shadow: 0 12px 26px rgba(20, 184, 166, 0.38) !important;
+}
+
+/* Фото секція */
+body.light .profile-photo-placeholder,
+body.light .avatar-upload-box {
+  background: #f0fdf9;
+  border-color: rgba(20, 184, 166, 0.25);
+  color: var(--text-secondary);
+}
+
+body.light .basic-avatar-btn {
+  background: rgba(20, 184, 166, 0.08);
+  border-color: rgba(20, 184, 166, 0.3);
+  color: #0d9488;
+}
+
+body.light .basic-avatar-btn:hover {
+  background: rgba(20, 184, 166, 0.15);
+}
+
+/* Заголовок сторінки */
+body.light .pref-title {
+  color: var(--text-primary);
+}
+
+/* About tab — теги, чіпи */
+body.light .chipBlue {
+  background: rgba(20, 184, 166, 0.12);
+  border-color: rgba(20, 184, 166, 0.3);
+  color: #0d9488;
+}
+
+body.light .chipAdd {
+  background: rgba(20, 184, 166, 0.08);
+  border-color: rgba(20, 184, 166, 0.25);
+  color: #0d9488;
+}
+
+/* Search tab */
+body.light .compat-item {
+  background: var(--bg-elevated);
+  border-color: rgba(20, 184, 166, 0.15);
+}
+
+body.light .compat-track {
+  background: rgba(20, 184, 166, 0.12);
+}
+
+/* Toggle */
+body.light .toggle {
+  background: rgba(20, 184, 166, 0.2);
+}
+
+body.light input:checked + .toggle {
+  background: linear-gradient(135deg, #14b8a6, #0d9488);
+}
+
+/* Tag input */
+body.light .tag-input {
+  background: #f0fdf9;
+  border-color: rgba(20, 184, 166, 0.3);
+  color: #0f172a;
+}
+
+body.light .tag-input:focus {
+  border-color: #0d9488;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.12);
+}
+
+/* Profile toast */
+body.light .profile-toast {
+  background: linear-gradient(135deg, #14b8a6, #0d9488);
+}
+
+/* ===== LIGHT THEME — ABOUT ME TAB ===== */
+
+body.light .about-hero-box,
+body.light .about-mini-card {
+  background: #ffffff;
+  border-color: rgba(20, 184, 166, 0.2);
+  box-shadow: 0 2px 12px rgba(20, 184, 166, 0.07);
+}
+
+body.light .about-box-title {
+  color: #0f172a;
+}
+
+body.light .about-box-subtitle {
+  color: #64748b;
+}
+
+body.light .about-big-textarea {
+  background: #f0fdf9;
+  border-color: rgba(20, 184, 166, 0.3);
+  color: #0f172a;
+}
+
+body.light .about-big-textarea::placeholder {
+  color: #94a3b8;
+}
+
+body.light .about-big-textarea:focus {
+  border-color: #0d9488;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.12);
+  background: #ffffff;
+}
+
+body.light .about-big-textarea:disabled {
+  background: #f8fffe;
+  border-color: rgba(20, 184, 166, 0.15);
+  color: #6b7280;
+}
+
+body.light .about-tag.good {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.3);
+  color: #059669;
+}
+
+body.light .about-tag.bad {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.25);
+  color: #dc2626;
+}
+
+body.light .about-tag button {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+body.light .empty-tags-text {
+  color: #94a3b8;
+}
+
+body.light .pretty-checkbox {
+  color: #374151;
+}
+
+/* ===== LIGHT THEME — SEARCH PEOPLE TAB ===== */
+
+body.light .lviv-map-card,
+body.light .people-criteria-card,
+body.light .blocked-traits-card,
+body.light .difficulty-card {
+  background: #ffffff;
+  border-color: rgba(20, 184, 166, 0.2);
+  box-shadow: 0 2px 12px rgba(20, 184, 166, 0.07);
+}
+
+body.light .lviv-map-header h3,
+body.light .criteria-card-header h3,
+body.light .difficulty-header h3 {
+  color: #0f172a;
+}
+
+body.light .lviv-map-header p,
+body.light .criteria-card-header p,
+body.light .difficulty-header p {
+  color: #64748b;
+}
+
+body.light .map-live-badge,
+body.light .difficulty-status {
+  background: rgba(20, 184, 166, 0.1);
+  color: #0d9488;
+  border-color: rgba(20, 184, 166, 0.35);
+}
+
+body.light .search-helper-text {
+  color: #64748b;
+}
+
+body.light .lviv-map-svg-wrap {
+  background:
+    radial-gradient(circle at 30% 20%, rgba(20, 184, 166, 0.12), transparent 28%),
+    radial-gradient(circle at 70% 70%, rgba(99, 102, 241, 0.08), transparent 28%),
+    rgba(240, 253, 249, 0.7);
+  border-color: rgba(20, 184, 166, 0.2);
+}
+
+body.light .district-shape {
+  fill: rgba(240, 253, 249, 0.95);
+  stroke: rgba(20, 184, 166, 0.45);
+}
+
+body.light .district-shape.selected {
+  fill: rgba(20, 184, 166, 0.25);
+  stroke: rgba(13, 148, 136, 0.9);
+  filter: drop-shadow(0 0 10px rgba(20, 184, 166, 0.4));
+}
+
+body.light .lviv-map-svg text {
+  fill: #374151;
+}
+
+body.light .criteria-switch {
+  background: #f0fdf9;
+  border-color: rgba(20, 184, 166, 0.2);
+  color: #374151;
+}
+
+body.light .criteria-switch input {
+  accent-color: #0d9488;
+}
+
+body.light .blocked-trait {
+  background: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #64748b;
+}
+
+body.light .blocked-trait:hover:not(:disabled) {
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #dc2626;
+  background: rgba(239, 68, 68, 0.05);
+}
+
+body.light .blocked-trait.active {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #dc2626;
+}
+
+body.light .difficulty-row-top {
+  color: #374151;
+}
+
+body.light .difficulty-row-top strong {
+  color: #0d9488;
+}
+
+body.light .difficulty-track {
+  background: rgba(20, 184, 166, 0.12);
+}
+
+body.light .difficulty-track div {
+  background: linear-gradient(90deg, #14b8a6, #0d9488, #6366f1);
+}
+
+/* ===== LIGHT THEME — PROFILE TABS (pill style) ===== */
+
+body.light .profile-tabs {
+  background: rgba(20, 184, 166, 0.07) !important;
+  border: 1px solid rgba(20, 184, 166, 0.2) !important;
+}
+
+body.light .profile-tab {
+  border-color: rgba(20, 184, 166, 0.18) !important;
+  background: rgba(20, 184, 166, 0.04) !important;
+  color: #475569 !important;
+}
+
+body.light .profile-tab:hover {
+  background: rgba(20, 184, 166, 0.1) !important;
+  color: #0d9488 !important;
+}
+
+body.light .profile-tab.active {
+  background: linear-gradient(135deg, #14b8a6, #0d9488) !important;
+  color: #ffffff !important;
+  border-color: rgba(13, 148, 136, 0.5) !important;
+  box-shadow: 0 8px 20px rgba(20, 184, 166, 0.28) !important;
+}
+/* ===== CONFIRM DIALOG ===== */
+
+.confirm-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(2, 6, 23, 0.72);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  animation: fadeInOverlay 0.18s ease;
+}
+
+@keyframes fadeInOverlay {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.confirm-dialog {
+  background: rgba(22, 32, 52, 0.97);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 24px;
+  padding: 36px 40px;
+  max-width: 440px;
+  width: 100%;
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.45);
+  animation: slideUpDialog 0.22s ease;
+  text-align: center;
+}
+
+@keyframes slideUpDialog {
+  from { opacity: 0; transform: translateY(18px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.confirm-dialog-icon {
+  font-size: 2.6rem;
+  margin-bottom: 14px;
+}
+
+.confirm-dialog-title {
+  margin: 0 0 10px;
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: #f8fafc;
+}
+
+.confirm-dialog-text {
+  margin: 0 0 28px;
+  color: #94a3b8;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.confirm-dialog-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.confirm-btn {
+  width: 100%;
+  padding: 14px 20px;
+  border-radius: 14px;
+  border: none;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.18s ease;
+}
+
+.confirm-btn-save {
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3);
+}
+
+.confirm-btn-save:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px rgba(79, 70, 229, 0.4);
+}
+
+.confirm-btn-save:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.confirm-btn-discard {
+  background: rgba(148, 163, 184, 0.1);
+  color: #94a3b8;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.confirm-btn-discard:hover {
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.28);
+}
+
+/* ===== FIELD NOTES ===== */
+
+.field-privacy-note {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #6366f1;
+  background: rgba(99, 102, 241, 0.1);
+  border: 1px solid rgba(99, 102, 241, 0.22);
+  border-radius: 999px;
+  padding: 2px 8px;
+  margin-left: 8px;
+  vertical-align: middle;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.field-optional-note {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #64748b;
+  background: rgba(100, 116, 139, 0.1);
+  border: 1px solid rgba(100, 116, 139, 0.2);
+  border-radius: 999px;
+  padding: 2px 8px;
+  margin-left: 8px;
+  vertical-align: middle;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* ===== LIGHT THEME — CONFIRM DIALOG + FIELD NOTES ===== */
+
+body.light .confirm-dialog {
+  background: #ffffff;
+  border-color: rgba(20, 184, 166, 0.2);
+  box-shadow: 0 20px 60px rgba(20, 184, 166, 0.12);
+}
+
+body.light .confirm-dialog-title {
+  color: #0f172a;
+}
+
+body.light .confirm-dialog-text {
+  color: #64748b;
+}
+
+body.light .confirm-btn-save {
+  background: linear-gradient(135deg, #14b8a6, #0d9488);
+  box-shadow: 0 8px 20px rgba(20, 184, 166, 0.28);
+}
+
+body.light .confirm-btn-save:hover:not(:disabled) {
+  box-shadow: 0 12px 28px rgba(20, 184, 166, 0.38);
+}
+
+body.light .confirm-btn-discard {
+  background: rgba(100, 116, 139, 0.07);
+  color: #64748b;
+  border-color: rgba(100, 116, 139, 0.2);
+}
+
+body.light .confirm-btn-discard:hover {
+  background: rgba(239, 68, 68, 0.07);
+  color: #dc2626;
+  border-color: rgba(239, 68, 68, 0.25);
+}
+
+body.light .field-privacy-note {
+  color: #0d9488;
+  background: rgba(20, 184, 166, 0.08);
+  border-color: rgba(20, 184, 166, 0.25);
+}
+
+body.light .field-optional-note {
+  color: #64748b;
+  background: rgba(100, 116, 139, 0.08);
+  border-color: rgba(100, 116, 139, 0.18);
+}
+
+/* ===== LIGHT THEME — PET CARD (вкладка "Про мене") ===== */
+
+body.light .pet-card {
+  background: #ffffff;
+  border-color: rgba(20, 184, 166, 0.2);
+  box-shadow: 0 2px 12px rgba(20, 184, 166, 0.07);
+}
+
+body.light .pet-photo-preview {
+  background: #f0fdf9;
+  border-color: rgba(20, 184, 166, 0.35);
+  color: #0d9488;
+}
+
+body.light .pet-photo-btn {
+  background: linear-gradient(135deg, #14b8a6, #0d9488);
+  box-shadow: 0 6px 16px rgba(20, 184, 166, 0.28);
+  color: #ffffff;
+}
+
+body.light .pet-photo-btn:hover {
+  background: linear-gradient(135deg, #0d9488, #0f766e);
+  box-shadow: 0 10px 22px rgba(20, 184, 166, 0.38);
+}
+
+body.light .pet-photo-count {
+  color: #64748b;
+}
+
+body.light .pet-photo-thumb {
+  background: #f0fdf9;
+  border-color: transparent;
+}
+
+body.light .pet-photo-thumb.active {
+  border-color: #0d9488;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.2);
+}
+
+body.light .photo-nav-btn {
+  background: rgba(15, 23, 42, 0.55);
+  color: #ffffff;
+}
+
+body.light .photo-nav-btn:hover:not(:disabled) {
+  background: rgba(15, 23, 42, 0.78);
+}
+
+body.light .photo-nav-btn:disabled {
+  opacity: 0.2;
+}
+
+/* ===== LIGHT THEME — PRETTY CHECKBOX (Маю тварину) ===== */
+
+body.light .pretty-checkbox {
+  color: #374151;
+}
+
+body.light .pretty-checkbox input[type="checkbox"] {
+  accent-color: #0d9488;
+  width: 18px;
+  height: 18px;
+}
+
+body.light .about-extra-row {
+  color: #374151;
+}

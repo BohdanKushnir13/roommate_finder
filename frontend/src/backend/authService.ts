@@ -13,7 +13,16 @@ export const authService = {
       },
     });
 
-    if (error) throw error;
+    if (error) {
+      const msg = error.message?.toLowerCase() ?? '';
+      if (msg.includes('already registered') || msg.includes('already exists')) {
+        throw new Error('Цей email вже зареєстрований. Спробуй увійти.');
+      }
+      if (msg.includes('weak') || msg.includes('password')) {
+        throw new Error('Пароль занадто простий. Мінімум 6 символів.');
+      }
+      throw new Error(error.message || 'Помилка реєстрації. Спробуй ще раз.');
+    }
 
     return data;
   },
@@ -25,7 +34,19 @@ export const authService = {
       password,
     });
 
-    if (error) throw error;
+    if (error) {
+      const msg = error.message?.toLowerCase() ?? '';
+      if (msg.includes('invalid login credentials') || msg.includes('invalid credentials')) {
+        throw new Error('Невірний email або пароль. Перевір і спробуй ще раз.');
+      }
+      if (msg.includes('email not confirmed')) {
+        throw new Error('Підтвердь свою електронну пошту перед входом.');
+      }
+      if (msg.includes('too many requests') || msg.includes('rate limit')) {
+        throw new Error('Забагато спроб. Зачекай кілька хвилин.');
+      }
+      throw new Error(error.message || 'Помилка входу. Спробуй ще раз.');
+    }
 
     return data;
   },

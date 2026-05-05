@@ -7,8 +7,8 @@
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr) 360px;
   width: 100%;
-  height: calc(100vh - 64px);
-  max-height: calc(100vh - 64px);
+  height: 100%;
+  max-height: 100%;
   overflow: hidden;
   background: var(--bg-base);
 }
@@ -635,10 +635,40 @@ body.light .chat-room-name {
   }
 
   .chat-list-col {
+    display: flex;
+  }
+
+  .chat-right-col {
     display: none;
+  }
+
+  .chat-layout.mobile-thread-open .chat-list-col {
+    display: none;
+  }
+
+  .chat-layout.mobile-thread-open .chat-right-col {
+    display: flex;
   }
 
   .chat-bubble {
     max-width: 82%;
   }
+
+  .chat-back-btn {
+    display: flex;
+  }
+}
+/* Кнопка "назад" в чаті (тільки мобільна) */
+.chat-back-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  font-size: 1.4rem;
+  cursor: pointer;
+  padding: 4px 10px 4px 0;
+  margin-right: 4px;
+  flex-shrink: 0;
 }

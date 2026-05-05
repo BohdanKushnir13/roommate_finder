@@ -90,6 +90,7 @@
   font-weight: 950;
   background: linear-gradient(135deg, #60a5fa, #a78bfa, #5eead4);
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
@@ -489,6 +490,7 @@ body.light .about-pro-kicker {
 body.light .about-pro-hero h1 {
   background: linear-gradient(135deg, #0d9488, #06b6d4);
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
@@ -625,5 +627,23 @@ body.light .support-pro-form button {
 
   .support-pro-form button {
     width: 100%;
+  }
+}
+/* Кнопка назад на мобільному */
+.about-mobile-back {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 8px 0 16px 0;
+  text-align: left;
+}
+
+@media (max-width: 760px) {
+  .about-mobile-back {
+    display: block;
   }
 }

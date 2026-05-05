@@ -4,9 +4,10 @@ import { authService } from '../backend/authService';
 
 interface LoginProps {
   onLogin: () => void;
+  onLoginStart: () => void;
 }
 
-const Login: React.FC<LoginProps> = ({ onLogin }) => {
+const Login: React.FC<LoginProps> = ({ onLogin, onLoginStart }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -16,6 +17,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
 
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,6 +25,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
     setError('');
     setSuccess('');
     setLoading(true);
+    onLoginStart();
 
     try {
       if (isSignup) {
@@ -58,6 +61,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
 
   return (
     <>
+      <div className="auth-bg-light" />
       <BlueComet />
 
       <div className="auth-card">
@@ -115,14 +119,24 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
             onChange={(e) => setEmail(e.target.value)}
           />
 
-          <input
-            type="password"
-            placeholder="Password"
-            required
-            minLength={6}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
+          <div className="auth-input-wrap">
+            <input
+              type={showPassword ? 'text' : 'password'}
+              placeholder="Password"
+              required
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <button
+              type="button"
+              className="auth-eye-btn"
+              tabIndex={-1}
+              onClick={() => setShowPassword(p => !p)}
+            >
+              {showPassword ? '🙈' : '👁'}
+            </button>
+          </div>
 
           <button type="submit" className="cta-button" disabled={loading || googleLoading}>
             {loading ? 'Loading...' : isSignup ? 'Sign Up' : 'Enter'}

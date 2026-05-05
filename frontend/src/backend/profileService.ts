@@ -292,11 +292,12 @@ export const profileService = {
 
     if (photoError) throw photoError;
 
-    const { error: storageError } = await supabase.storage
-      .from(AVATARS_BUCKET)
-      .remove([storagePath]);
-
-    if (storageError) throw storageError;
+    // Видаляємо з storage тільки якщо є шлях — не кидаємо помилку якщо файл вже не існує
+    if (storagePath) {
+      await supabase.storage
+        .from(AVATARS_BUCKET)
+        .remove([storagePath]);
+    }
 
     const { error: deleteError } = await supabase
       .from('profile_photos')

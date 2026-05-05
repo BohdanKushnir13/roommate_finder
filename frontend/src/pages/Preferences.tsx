@@ -87,8 +87,13 @@ const calculateAge = (birthDate: string) => {
 
 const Preferences: React.FC<PreferencesProps> = () => {
   const [activeTab, setActiveTab] = useState<ProfileTab>('basic');
-  const [isEditing, setIsEditing] = useState(false);
+  const [editingTab, setEditingTab] = useState<ProfileTab | null>(null);
+  const isEditing = editingTab === activeTab;
   const [toast, setToast] = useState('');
+  const [confirmDialog, setConfirmDialog] = useState<{ show: boolean; targetTab: ProfileTab | null }>({ show: false, targetTab: null });
+  const [tabDirty, setTabDirty] = useState(false);
+
+  const markDirty = () => { if (isEditing) setTabDirty(true); };
 
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -349,7 +354,7 @@ const Preferences: React.FC<PreferencesProps> = () => {
 
   const toggleDistrict = (district: string) => {
     if (!isEditing) return;
-
+    markDirty();
     setSelDistricts(prev =>
       prev.includes(district)
         ? prev.filter(d => d !== district)
@@ -359,7 +364,7 @@ const Preferences: React.FC<PreferencesProps> = () => {
 
   const toggleBlockedTrait = (trait: string) => {
     if (!isEditing) return;
-
+    markDirty();
     setBlockedTraits(prev =>
       prev.includes(trait)
         ? prev.filter(item => item !== trait)
@@ -369,7 +374,7 @@ const Preferences: React.FC<PreferencesProps> = () => {
 
   const addQuality = () => {
     if (!isEditing) return;
-
+    markDirty();
     const value = newQuality.trim();
     if (!value || qualities.includes(value)) return;
 
@@ -385,7 +390,7 @@ const Preferences: React.FC<PreferencesProps> = () => {
 
   const addDealbreaker = () => {
     if (!isEditing) return;
-
+    markDirty();
     const value = newDealbreaker.trim();
     if (!value || dealbreakers.includes(value)) return;
 
@@ -596,7 +601,6 @@ const Preferences: React.FC<PreferencesProps> = () => {
       if (!gender) throw new Error('Оберіть стать');
       if (!birthDate) throw new Error('Введи дату народження');
       if (age < 16) throw new Error('Мінімум 16 років');
-      if (!phone.trim()) throw new Error('Введи телефон');
       if (!email.trim()) throw new Error('Введи пошту');
 
       if (hasPet && !petType) {
@@ -649,7 +653,8 @@ const Preferences: React.FC<PreferencesProps> = () => {
         social,
       });
 
-      setIsEditing(false);
+      setEditingTab(null);
+      setTabDirty(false);
       setMsg('');
       showToast('Профіль успішно оновлено ✅');
 
@@ -661,9 +666,38 @@ const Preferences: React.FC<PreferencesProps> = () => {
     }
   };
 
+  const handleTabClick = (tab: ProfileTab) => {
+    if (editingTab !== null && tabDirty && tab !== activeTab) {
+      setConfirmDialog({ show: true, targetTab: tab });
+      return;
+    }
+    setActiveTab(tab);
+    // Don't reset editingTab - each tab manages its own editing state
+    // Only reset dirty flag
+    setTabDirty(false);
+  };
+
+  const confirmTabSwitch = async () => {
+    await handleSave();
+    if (confirmDialog.targetTab) {
+      setActiveTab(confirmDialog.targetTab);
+      setTabDirty(false);
+    }
+    setConfirmDialog({ show: false, targetTab: null });
+  };
+
+  const discardTabSwitch = () => {
+    if (confirmDialog.targetTab) {
+      setActiveTab(confirmDialog.targetTab);
+      setEditingTab(null); // cancel editing on current tab
+      setTabDirty(false);
+    }
+    setConfirmDialog({ show: false, targetTab: null });
+  };
+
   const handleMainButtonClick = () => {
     if (!isEditing) {
-      setIsEditing(true);
+      setEditingTab(activeTab);
       showToast('Тепер можна редагувати профіль ✏️');
       return;
     }
@@ -686,19 +720,19 @@ const Preferences: React.FC<PreferencesProps> = () => {
         <h1 className="pref-title">Your Preferences</h1>
 
         <div className="profile-tabs">
-          <button type="button" className={`profile-tab ${activeTab === 'basic' ? 'active' : ''}`} onClick={() => setActiveTab('basic')}>
+          <button type="button" className={`profile-tab ${activeTab === 'basic' ? 'active' : ''}`} onClick={() => handleTabClick('basic')}>
             Основна інформація
           </button>
 
-          <button type="button" className={`profile-tab ${activeTab === 'about' ? 'active' : ''}`} onClick={() => setActiveTab('about')}>
+          <button type="button" className={`profile-tab ${activeTab === 'about' ? 'active' : ''}`} onClick={() => handleTabClick('about')}>
             Про мене
           </button>
 
-          <button type="button" className={`profile-tab ${activeTab === 'search' ? 'active' : ''}`} onClick={() => setActiveTab('search')}>
+          <button type="button" className={`profile-tab ${activeTab === 'search' ? 'active' : ''}`} onClick={() => handleTabClick('search')}>
             Критерії для пошуку людей
           </button>
 
-          <button type="button" className={`profile-tab ${activeTab === 'housing' ? 'active' : ''}`} onClick={() => setActiveTab('housing')}>
+          <button type="button" className={`profile-tab ${activeTab === 'housing' ? 'active' : ''}`} onClick={() => handleTabClick('housing')}>
             Маю власне житло
           </button>
         </div>
@@ -748,17 +782,17 @@ const Preferences: React.FC<PreferencesProps> = () => {
               <div className="profile-grid basic-grid">
                 <div className="section">
                   <label className="label basic-label">Імʼя</label>
-                  <input className="search-big-input basic-input" value={firstName} disabled={!isEditing} onChange={e => setFirstName(e.target.value)} placeholder="Введіть імʼя" />
+                  <input className="search-big-input basic-input" value={firstName} disabled={!isEditing} onChange={e => { setFirstName(e.target.value); markDirty(); }} placeholder="Введіть імʼя" />
                 </div>
 
                 <div className="section">
                   <label className="label basic-label">Прізвище</label>
-                  <input className="search-big-input basic-input" value={lastName} disabled={!isEditing} onChange={e => setLastName(e.target.value)} placeholder="Введіть прізвище" />
+                  <input className="search-big-input basic-input" value={lastName} disabled={!isEditing} onChange={e => { setLastName(e.target.value); markDirty(); }} placeholder="Введіть прізвище" />
                 </div>
 
                 <div className="section">
                   <label className="label basic-label">Країна</label>
-                  <select className="search-big-input basic-input" value={country} disabled={!isEditing} onChange={e => { setCountry(e.target.value); setCity(''); }}>
+                  <select className="search-big-input basic-input" value={country} disabled={!isEditing} onChange={e => { setCountry(e.target.value); setCity(''); markDirty(); }}>
                     <option value="">Виберіть країну</option>
                     <option value="Україна">Україна</option>
                   </select>
@@ -766,7 +800,7 @@ const Preferences: React.FC<PreferencesProps> = () => {
 
                 <div className="section">
                   <label className="label basic-label">Місто</label>
-                  <select className="search-big-input basic-input" value={city} disabled={!isEditing || !country} onChange={e => setCity(e.target.value)}>
+                  <select className="search-big-input basic-input" value={city} disabled={!isEditing || !country} onChange={e => { setCity(e.target.value); markDirty(); }}>
                     <option value="">Виберіть місто</option>
                     {UKRAINE_CITIES.map(cityName => (
                       <option key={cityName} value={cityName}>{cityName}</option>
@@ -776,7 +810,7 @@ const Preferences: React.FC<PreferencesProps> = () => {
 
                 <div className="section">
                   <label className="label basic-label">Стать</label>
-                  <select className="search-big-input basic-input" value={gender} disabled={!isEditing} onChange={e => setGender(e.target.value)}>
+                  <select className="search-big-input basic-input" value={gender} disabled={!isEditing} onChange={e => { setGender(e.target.value); markDirty(); }}>
                     <option value="">Виберіть стать</option>
                     <option value="Жіноча">Жіноча</option>
                     <option value="Чоловіча">Чоловіча</option>
@@ -786,17 +820,17 @@ const Preferences: React.FC<PreferencesProps> = () => {
 
                 <div className="section">
                   <label className="label basic-label">День народження</label>
-                  <input className="search-big-input basic-input" type="date" value={birthDate} disabled={!isEditing} onChange={e => setBirthDate(e.target.value)} />
+                  <input className="search-big-input basic-input" type="date" value={birthDate} disabled={!isEditing} onChange={e => { setBirthDate(e.target.value); markDirty(); }} />
                 </div>
 
                 <div className="section">
-                  <label className="label basic-label">Номер телефону</label>
-                  <input className="search-big-input basic-input" value={phone} disabled={!isEditing} onChange={e => setPhone(e.target.value)} placeholder="+380..." />
+                  <label className="label basic-label">Номер телефону <span className="field-optional-note">необов'язково</span></label>
+                  <input className="search-big-input basic-input" value={phone} disabled={!isEditing} onChange={e => { setPhone(e.target.value); markDirty(); }} placeholder="+380..." />
                 </div>
 
                 <div className="section">
-                  <label className="label basic-label">Електронна пошта</label>
-                  <input className="search-big-input basic-input" value={email} disabled={!isEditing} onChange={e => setEmail(e.target.value)} placeholder="email@example.com" />
+                  <label className="label basic-label">Електронна пошта <span className="field-privacy-note">🔒 не показується іншим</span></label>
+                  <input className="search-big-input basic-input" value={email} disabled={!isEditing} onChange={e => { setEmail(e.target.value); markDirty(); }} placeholder="email@example.com" />
                 </div>
               </div>
             </div>
@@ -813,7 +847,7 @@ const Preferences: React.FC<PreferencesProps> = () => {
                 </p>
               </div>
 
-              <textarea className="about-big-textarea" value={bio} disabled={!isEditing} onChange={e => setBio(e.target.value)} placeholder="Наприклад: Я студентка, люблю спокійну атмосферу, ціную чистоту, поважаю особистий простір і шукаю людину, з якою буде комфортно жити..." />
+              <textarea className="about-big-textarea" value={bio} disabled={!isEditing} onChange={e => { setBio(e.target.value); markDirty(); }} placeholder="Наприклад: Я студентка, люблю спокійну атмосферу, ціную чистоту, поважаю особистий простір і шукаю людину, з якою буде комфортно жити..." />
             </div>
 
             <div className="about-two-columns">
@@ -822,7 +856,7 @@ const Preferences: React.FC<PreferencesProps> = () => {
                 <p className="about-box-subtitle">Додай риси, які найкраще описують тебе як співмешканця.</p>
 
                 <div className="tag-input-row">
-                  <input className="tag-input" value={newQuality} disabled={!isEditing} onChange={e => setNewQuality(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addQuality(); } }} placeholder="Наприклад: охайна, відповідальна..." />
+                  <input className="tag-input" value={newQuality} disabled={!isEditing} onChange={e => { setNewQuality(e.target.value); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addQuality(); } }} placeholder="Наприклад: охайна, відповідальна..." />
                   <button type="button" className="tag-add-btn good" disabled={!isEditing} onClick={addQuality}>+</button>
                 </div>
 
@@ -843,7 +877,7 @@ const Preferences: React.FC<PreferencesProps> = () => {
                 <p className="about-box-subtitle">Вкажи речі, які можуть бути важливими для іншої людини.</p>
 
                 <div className="tag-input-row">
-                  <input className="tag-input" value={newDealbreaker} disabled={!isEditing} onChange={e => setNewDealbreaker(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addDealbreaker(); } }} placeholder="Наприклад: не люблю шум, не палю..." />
+                  <input className="tag-input" value={newDealbreaker} disabled={!isEditing} onChange={e => { setNewDealbreaker(e.target.value); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addDealbreaker(); } }} placeholder="Наприклад: не люблю шум, не палю..." />
                   <button type="button" className="tag-add-btn bad" disabled={!isEditing} onClick={addDealbreaker}>+</button>
                 </div>
 
@@ -862,7 +896,7 @@ const Preferences: React.FC<PreferencesProps> = () => {
 
             <div className="about-extra-row">
               <label className="pretty-checkbox">
-                <input type="checkbox" checked={hasPet} disabled={!isEditing} onChange={e => setHasPet(e.target.checked)} />
+                <input type="checkbox" checked={hasPet} disabled={!isEditing} onChange={e => { setHasPet(e.target.checked); markDirty(); }} />
                 <span>Маю тварину</span>
               </label>
             </div>
@@ -914,7 +948,7 @@ const Preferences: React.FC<PreferencesProps> = () => {
                   <div className="pet-fields">
                     <div className="section">
                       <label className="label basic-label">Тип тварини</label>
-                      <select className="search-big-input basic-input" value={petType} disabled={!isEditing} onChange={e => setPetType(e.target.value)}>
+                      <select className="search-big-input basic-input" value={petType} disabled={!isEditing} onChange={e => { setPetType(e.target.value); markDirty(); }}>
                         <option value="">Виберіть тип</option>
                         <option value="Котик">Котик</option>
                         <option value="Собачка">Собачка</option>
@@ -926,12 +960,12 @@ const Preferences: React.FC<PreferencesProps> = () => {
 
                     <div className="section">
                       <label className="label basic-label">Імʼя тваринки</label>
-                      <input className="search-big-input basic-input" value={petName} disabled={!isEditing} onChange={e => setPetName(e.target.value)} placeholder="Наприклад: Мурчик" />
+                      <input className="search-big-input basic-input" value={petName} disabled={!isEditing} onChange={e => { setPetName(e.target.value); markDirty(); }} placeholder="Наприклад: Мурчик" />
                     </div>
 
                     <div className="section pet-description-section">
                       <label className="label basic-label">Опис / особливості</label>
-                      <textarea className="about-big-textarea" value={petDescription} disabled={!isEditing} onChange={e => setPetDescription(e.target.value)} placeholder="Наприклад: спокійний котик, не шумить, привчений до лотка, любить людей..." />
+                      <textarea className="about-big-textarea" value={petDescription} disabled={!isEditing} onChange={e => { setPetDescription(e.target.value); markDirty(); }} placeholder="Наприклад: спокійний котик, не шумить, привчений до лотка, любить людей..." />
                     </div>
                   </div>
                 </div>
@@ -995,7 +1029,7 @@ const Preferences: React.FC<PreferencesProps> = () => {
                         step="500"
                         value={budgetMin}
                         disabled={!isEditing}
-                        onChange={e => setBudgetMin(Math.min(Number(e.target.value), budgetMax - 500))}
+                        onChange={e => { setBudgetMin(Math.min(Number(e.target.value), budgetMax - 500)); markDirty(); }}
                       />
 
                       <input
@@ -1006,7 +1040,7 @@ const Preferences: React.FC<PreferencesProps> = () => {
                         step="500"
                         value={budgetMax}
                         disabled={!isEditing}
-                        onChange={e => setBudgetMax(Math.max(Number(e.target.value), budgetMin + 500))}
+                        onChange={e => { setBudgetMax(Math.max(Number(e.target.value), budgetMin + 500)); markDirty(); }}
                       />
                     </div>
                   </div>
@@ -1038,7 +1072,7 @@ const Preferences: React.FC<PreferencesProps> = () => {
               <div className="criteria-grid">
                 <div className="section">
                   <label className="label basic-label">Бажана стать</label>
-                  <select className="search-big-input basic-input" value={preferredGender} disabled={!isEditing} onChange={e => setPreferredGender(e.target.value)}>
+                  <select className="search-big-input basic-input" value={preferredGender} disabled={!isEditing} onChange={e => { setPreferredGender(e.target.value); markDirty(); }}>
                     <option value="any">Неважливо</option>
                     <option value="female">Жінка</option>
                     <option value="male">Чоловік</option>
@@ -1054,7 +1088,7 @@ const Preferences: React.FC<PreferencesProps> = () => {
                     disabled={!isEditing}
                     min={16}
                     max={80}
-                    onChange={e => setPreferredAgeMin(Math.min(Number(e.target.value), preferredAgeMax - 1))}
+                    onChange={e => { setPreferredAgeMin(Math.min(Number(e.target.value), preferredAgeMax - 1)); markDirty(); }}
                   />
                 </div>
 
@@ -1067,13 +1101,13 @@ const Preferences: React.FC<PreferencesProps> = () => {
                     disabled={!isEditing}
                     min={17}
                     max={90}
-                    onChange={e => setPreferredAgeMax(Math.max(Number(e.target.value), preferredAgeMin + 1))}
+                    onChange={e => { setPreferredAgeMax(Math.max(Number(e.target.value), preferredAgeMin + 1)); markDirty(); }}
                   />
                 </div>
 
                 <div className="section">
                   <label className="label basic-label">Стиль життя</label>
-                  <select className="search-big-input basic-input" value={preferredLifestyle} disabled={!isEditing} onChange={e => setPreferredLifestyle(e.target.value)}>
+                  <select className="search-big-input basic-input" value={preferredLifestyle} disabled={!isEditing} onChange={e => { setPreferredLifestyle(e.target.value); markDirty(); }}>
                     <option value="calm">Спокійний</option>
                     <option value="active">Активний</option>
                     <option value="student">Студентський</option>
@@ -1085,22 +1119,22 @@ const Preferences: React.FC<PreferencesProps> = () => {
 
               <div className="criteria-switches">
                 <label className="criteria-switch">
-                  <input type="checkbox" checked={allowPets} disabled={!isEditing} onChange={e => setAllowPets(e.target.checked)} />
+                  <input type="checkbox" checked={allowPets} disabled={!isEditing} onChange={e => { setAllowPets(e.target.checked); markDirty(); }} />
                   <span>Можна з тваринами</span>
                 </label>
 
                 <label className="criteria-switch">
-                  <input type="checkbox" checked={allowSmoking} disabled={!isEditing} onChange={e => setAllowSmoking(e.target.checked)} />
+                  <input type="checkbox" checked={allowSmoking} disabled={!isEditing} onChange={e => { setAllowSmoking(e.target.checked); markDirty(); }} />
                   <span>Куріння допустиме</span>
                 </label>
 
                 <label className="criteria-switch">
-                  <input type="checkbox" checked={allowParties} disabled={!isEditing} onChange={e => setAllowParties(e.target.checked)} />
+                  <input type="checkbox" checked={allowParties} disabled={!isEditing} onChange={e => { setAllowParties(e.target.checked); markDirty(); }} />
                   <span>Вечірки іноді ок</span>
                 </label>
 
                 <label className="criteria-switch">
-                  <input type="checkbox" checked={allowWorkFromHome} disabled={!isEditing} onChange={e => setAllowWorkFromHome(e.target.checked)} />
+                  <input type="checkbox" checked={allowWorkFromHome} disabled={!isEditing} onChange={e => { setAllowWorkFromHome(e.target.checked); markDirty(); }} />
                   <span>Ок, якщо людина працює з дому</span>
                 </label>
               </div>
@@ -1208,7 +1242,7 @@ const Preferences: React.FC<PreferencesProps> = () => {
                             '--thumb-shadow': shadow,
                           } as React.CSSProperties
                         }
-                        onChange={e => setter(Number(e.target.value))}
+                        onChange={e => { setter(Number(e.target.value)); markDirty(); }}
                       />
                     </div>
                   </div>
@@ -1225,7 +1259,7 @@ const Preferences: React.FC<PreferencesProps> = () => {
         )}
 
         <button type="button" onClick={handleMainButtonClick} disabled={saving} className="saveBtn saveBtn-wide">
-          {saving ? 'Збереження...' : isEditing ? 'Зберегти зміни' : 'Редагувати профіль'}
+          {saving ? 'Збереження...' : editingTab === activeTab ? 'Зберегти зміни' : 'Редагувати профіль'}
         </button>
 
         {msg && <p className="housing-message ok profile-msg">{msg}</p>}
@@ -1242,6 +1276,26 @@ const Preferences: React.FC<PreferencesProps> = () => {
       )}
 
       {toast && <div className="profile-toast">{toast}</div>}
+
+      {confirmDialog.show && (
+        <div className="confirm-dialog-overlay" onClick={discardTabSwitch}>
+          <div className="confirm-dialog" onClick={e => e.stopPropagation()}>
+            <div className="confirm-dialog-icon">💾</div>
+            <h3 className="confirm-dialog-title">Зберегти зміни?</h3>
+            <p className="confirm-dialog-text">
+              У тебе є незбережені зміни на цій вкладці. Що зробити перед переходом?
+            </p>
+            <div className="confirm-dialog-actions">
+              <button type="button" className="confirm-btn confirm-btn-save" onClick={confirmTabSwitch} disabled={saving}>
+                {saving ? 'Збереження...' : 'Так, зберегти'}
+              </button>
+              <button type="button" className="confirm-btn confirm-btn-discard" onClick={discardTabSwitch}>
+                Ні, скасувати зміни
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

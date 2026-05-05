@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import './SecurityView.css';
 import { appService } from '../backend/appService';
+import { useTranslation } from 'react-i18next';
 
 interface SecurityViewProps {
   onBack: () => void;
@@ -10,6 +11,7 @@ interface SecurityViewProps {
 type SecuritySection = null | 'password' | 'login' | 'delete';
 
 const SecurityView: React.FC<SecurityViewProps> = ({ onBack }) => {
+  const { t } = useTranslation();
   const [section, setSection] = useState<SecuritySection>(null);
 
   const [pwForm, setPwForm] = useState({
@@ -19,6 +21,7 @@ const SecurityView: React.FC<SecurityViewProps> = ({ onBack }) => {
   });
 
   const [pwMsg, setPwMsg] = useState<{ text: string; ok: boolean } | null>(null);
+  const [showPw, setShowPw] = useState({ current: false, next: false, confirm: false, loginPw: false });
 
   const [loginForm, setLoginForm] = useState({
     newEmail: '',
@@ -36,86 +39,68 @@ const SecurityView: React.FC<SecurityViewProps> = ({ onBack }) => {
 
   const handleChangePassword = async () => {
     if (!pwForm.current || !pwForm.next || !pwForm.confirm) {
-      setPwMsg({ text: 'Fill in all fields.', ok: false });
+      setPwMsg({ text: t('security.errFillAll'), ok: false });
       return;
     }
 
     if (pwForm.next !== pwForm.confirm) {
-      setPwMsg({ text: 'New passwords do not match.', ok: false });
+      setPwMsg({ text: t('security.errPasswordMatch'), ok: false });
       return;
     }
 
     if (pwForm.next.length < 6) {
-      setPwMsg({ text: 'Password must be at least 6 characters.', ok: false });
+      setPwMsg({ text: t('security.errPasswordShort'), ok: false });
       return;
     }
 
-    setPwMsg({ text: 'Updating...', ok: true });
+    setPwMsg({ text: t('security.msgUpdating'), ok: true });
 
     try {
       await appService.updatePassword(pwForm.current, pwForm.next);
-
-      setPwMsg({ text: 'Password changed successfully!', ok: true });
+      setPwMsg({ text: t('security.msgPasswordOk'), ok: true });
       setPwForm({ current: '', next: '', confirm: '' });
     } catch (error: any) {
-      setPwMsg({
-        text: error.message || 'Failed to update password',
-        ok: false,
-      });
+      setPwMsg({ text: error.message || t('security.errFillAll'), ok: false });
     }
   };
 
   const handleChangeLogin = async () => {
     if (!loginForm.newEmail || !loginForm.password) {
-      setLoginMsg({ text: 'Fill in all fields.', ok: false });
+      setLoginMsg({ text: t('security.errFillAll'), ok: false });
       return;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!emailRegex.test(loginForm.newEmail)) {
-      setLoginMsg({ text: 'Enter a valid email address.', ok: false });
+      setLoginMsg({ text: t('security.errInvalidEmail'), ok: false });
       return;
     }
 
-    setLoginMsg({ text: 'Updating...', ok: true });
+    setLoginMsg({ text: t('security.msgUpdating'), ok: true });
 
     try {
       await appService.updateEmail(loginForm.password, loginForm.newEmail);
-
-      setLoginMsg({
-        text: 'Email update initiated. Please check your inbox to confirm.',
-        ok: true,
-      });
-
+      setLoginMsg({ text: t('security.msgEmailOk'), ok: true });
       setLoginForm({ newEmail: '', password: '' });
     } catch (error: any) {
-      setLoginMsg({
-        text: error.message || 'Failed to update email',
-        ok: false,
-      });
+      setLoginMsg({ text: error.message || t('security.errFillAll'), ok: false });
     }
   };
 
   const handleDeleteAccount = async () => {
-    if (deleteConfirm !== 'DELETE') {
-      setDeleteMsg({ text: 'Type DELETE to confirm.', ok: false });
+    if (deleteConfirm !== 'DELETE' && deleteConfirm !== 'ВИДАЛИТИ') {
+      setDeleteMsg({ text: t('security.errTypeDelete'), ok: false });
       return;
     }
 
-    setDeleteMsg({
-      text: 'Deleting your account and all related data...',
-      ok: true,
-    });
+    setDeleteMsg({ text: t('security.msgDeleting'), ok: true });
 
     try {
       await appService.deleteAccount();
       setDeleteConfirm('');
     } catch (error: any) {
-      setDeleteMsg({
-        text: error.message || 'Failed to delete account',
-        ok: false,
-      });
+      setDeleteMsg({ text: error.message || t('security.errFillAll'), ok: false });
     }
   };
 
@@ -123,23 +108,20 @@ const SecurityView: React.FC<SecurityViewProps> = ({ onBack }) => {
     <div className="sec-page">
       <section className="sec-hero">
         <button type="button" className="sec-back-btn" onClick={onBack}>
-          ← Back
+          {t('security.back')}
         </button>
 
         <div className="sec-hero-content">
-          <span className="sec-kicker">Account Protection</span>
-          <h1>Security &amp; Delete Account</h1>
-          <p>
-            Manage your password, login email and account deletion settings in a
-            safe place.
-          </p>
+          <span className="sec-kicker">{t('security.kicker')}</span>
+          <h1>{t('security.title')}</h1>
+          <p>{t('security.subtitle')}</p>
         </div>
 
         <div className="sec-status-card">
           <span className="sec-status-dot" />
           <div>
-            <strong>Protected</strong>
-            <small>Security settings active</small>
+            <strong>{t('security.protected')}</strong>
+            <small>{t('security.protectedSub')}</small>
           </div>
         </div>
       </section>
@@ -154,48 +136,58 @@ const SecurityView: React.FC<SecurityViewProps> = ({ onBack }) => {
             <div className="sec-action-left">
               <span className="sec-icon violet">🔑</span>
               <div>
-                <h3>Change Password</h3>
-                <p>Update your password to keep your account secure.</p>
+                <h3>{t('security.changePassword')}</h3>
+                <p>{t('security.changePasswordSub')}</p>
               </div>
             </div>
-
             <span className="sec-arrow">{section === 'password' ? '↑' : '↓'}</span>
           </button>
 
           {section === 'password' && (
             <div className="sec-form">
-              <input
-                type="password"
-                placeholder="Current password"
-                value={pwForm.current}
-                onChange={e => setPwForm({ ...pwForm, current: e.target.value })}
-                className="sv-input"
-              />
-
-              <input
-                type="password"
-                placeholder="New password"
-                value={pwForm.next}
-                onChange={e => setPwForm({ ...pwForm, next: e.target.value })}
-                className="sv-input"
-              />
-
-              <input
-                type="password"
-                placeholder="Confirm new password"
-                value={pwForm.confirm}
-                onChange={e => setPwForm({ ...pwForm, confirm: e.target.value })}
-                className="sv-input"
-              />
-
+              <div className="sv-input-wrap">
+                <input
+                  type={showPw.current ? 'text' : 'password'}
+                  placeholder={t('security.currentPassword')}
+                  value={pwForm.current}
+                  onChange={e => setPwForm({ ...pwForm, current: e.target.value })}
+                  className="sv-input"
+                />
+                <button type="button" className="sv-eye-btn" onClick={() => setShowPw(p => ({ ...p, current: !p.current }))} tabIndex={-1}>
+                  {showPw.current ? '🙈' : '👁'}
+                </button>
+              </div>
+              <div className="sv-input-wrap">
+                <input
+                  type={showPw.next ? 'text' : 'password'}
+                  placeholder={t('security.newPassword')}
+                  value={pwForm.next}
+                  onChange={e => setPwForm({ ...pwForm, next: e.target.value })}
+                  className="sv-input"
+                />
+                <button type="button" className="sv-eye-btn" onClick={() => setShowPw(p => ({ ...p, next: !p.next }))} tabIndex={-1}>
+                  {showPw.next ? '🙈' : '👁'}
+                </button>
+              </div>
+              <div className="sv-input-wrap">
+                <input
+                  type={showPw.confirm ? 'text' : 'password'}
+                  placeholder={t('security.confirmPassword')}
+                  value={pwForm.confirm}
+                  onChange={e => setPwForm({ ...pwForm, confirm: e.target.value })}
+                  className="sv-input"
+                />
+                <button type="button" className="sv-eye-btn" onClick={() => setShowPw(p => ({ ...p, confirm: !p.confirm }))} tabIndex={-1}>
+                  {showPw.confirm ? '🙈' : '👁'}
+                </button>
+              </div>
               {pwMsg && (
                 <p className={`sv-pw-msg ${pwMsg.ok ? 'ok' : 'err'}`}>
                   {pwMsg.text}
                 </p>
               )}
-
               <button type="button" className="sv-pw-btn" onClick={handleChangePassword}>
-                Save Password
+                {t('security.savePassword')}
               </button>
             </div>
           )}
@@ -210,11 +202,10 @@ const SecurityView: React.FC<SecurityViewProps> = ({ onBack }) => {
             <div className="sec-action-left">
               <span className="sec-icon blue">✉️</span>
               <div>
-                <h3>Change Login Email</h3>
-                <p>Use a new email address for signing in.</p>
+                <h3>{t('security.changeEmail')}</h3>
+                <p>{t('security.changeEmailSub')}</p>
               </div>
             </div>
-
             <span className="sec-arrow">{section === 'login' ? '↑' : '↓'}</span>
           </button>
 
@@ -222,28 +213,25 @@ const SecurityView: React.FC<SecurityViewProps> = ({ onBack }) => {
             <div className="sec-form">
               <input
                 type="email"
-                placeholder="New email address"
+                placeholder={t('security.newEmail')}
                 value={loginForm.newEmail}
                 onChange={e => setLoginForm({ ...loginForm, newEmail: e.target.value })}
                 className="sv-input"
               />
-
               <input
-                type="password"
-                placeholder="Confirm with your password"
-                value={loginForm.password}
-                onChange={e => setLoginForm({ ...loginForm, password: e.target.value })}
-                className="sv-input"
-              />
-
+                  type="password"
+                  placeholder={t('security.confirmWithPassword')}
+                  value={loginForm.password}
+                  onChange={e => setLoginForm({ ...loginForm, password: e.target.value })}
+                  className="sv-input"
+                />
               {loginMsg && (
                 <p className={`sv-pw-msg ${loginMsg.ok ? 'ok' : 'err'}`}>
                   {loginMsg.text}
                 </p>
               )}
-
               <button type="button" className="sv-pw-btn" onClick={handleChangeLogin}>
-                Update Email
+                {t('security.updateEmail')}
               </button>
             </div>
           )}
@@ -258,41 +246,36 @@ const SecurityView: React.FC<SecurityViewProps> = ({ onBack }) => {
             <div className="sec-action-left">
               <span className="sec-icon danger">🗑️</span>
               <div>
-                <h3>Delete Account</h3>
-                <p>Permanently remove your profile, matches and chats.</p>
+                <h3>{t('security.deleteAccount')}</h3>
+                <p>{t('security.deleteAccountSub')}</p>
               </div>
             </div>
-
             <span className="sec-arrow danger">{section === 'delete' ? '↑' : '↓'}</span>
           </button>
 
           {section === 'delete' && (
             <div className="sec-form sec-danger-form">
               <p className="sec-danger-warning">
-                ⚠️ This action is <strong>irreversible</strong>. All your data,
-                matches and chats will be permanently deleted.
+                {t('security.deleteWarning')}
               </p>
-
               <input
                 type="text"
-                placeholder='Type "DELETE" to confirm'
+                placeholder={t('security.typeDelete')}
                 value={deleteConfirm}
                 onChange={e => setDeleteConfirm(e.target.value)}
                 className="sv-input"
               />
-
               {deleteMsg && (
                 <p className={`sv-pw-msg ${deleteMsg.ok ? 'ok' : 'err'}`}>
                   {deleteMsg.text}
                 </p>
               )}
-
               <button
                 type="button"
                 className="sv-pw-btn sec-delete-btn"
                 onClick={handleDeleteAccount}
               >
-                Delete My Account
+                {t('security.deleteBtn')}
               </button>
             </div>
           )}

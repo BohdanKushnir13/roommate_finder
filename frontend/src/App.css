@@ -1088,7 +1088,6 @@ body.light .theme-toggle-btn:hover {
 
 /* Головний контейнер */
 .main-content.with-sidebar {
-  height: 100vh;
   overflow-y: auto;
   padding-right: 12px; /* ← ось це рухає скрол всередину */
 }
@@ -1462,4 +1461,239 @@ body.light .settings-pro-primary-btn {
   .settings-pro-status {
     width: 100%;
   }
+}
+/* ===== LOGIN PAGE — AUTH BACKGROUND + INPUTS + EYE ===== */
+
+/* Light theme animated background for login */
+.auth-bg-light {
+  display: none;
+}
+
+body.light .auth-bg-light {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse at 20% 50%, rgba(20, 184, 166, 0.22) 0%, transparent 55%),
+    radial-gradient(ellipse at 80% 20%, rgba(99, 102, 241, 0.12) 0%, transparent 50%),
+    radial-gradient(ellipse at 60% 85%, rgba(20, 184, 166, 0.14) 0%, transparent 45%),
+    linear-gradient(160deg, #c9f4ed 0%, #d4f5ee 40%, #e0f9f4 100%);
+  pointer-events: none;
+}
+
+/* Dark theme — body stays black for stars */
+body:not(.light) .auth-card {
+  background: rgba(22, 32, 52, 0.88);
+  border-color: rgba(148, 163, 184, 0.16);
+}
+
+/* Light theme auth card */
+body.light .auth-card {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(20, 184, 166, 0.25);
+  box-shadow: 0 20px 60px rgba(20, 184, 166, 0.14), 0 4px 20px rgba(0, 0, 0, 0.06);
+}
+
+/* Light theme login title */
+body.light .login-title {
+  color: #0f172a;
+}
+
+body.light .login-description {
+  color: #64748b;
+}
+
+body.light .auth-divider span {
+  color: #94a3b8;
+}
+
+/* Auth inputs — better visibility in BOTH themes */
+.auth-card input {
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.auth-card input:focus {
+  border-color: #14b8a6;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.15);
+  outline: none;
+}
+
+/* Light theme inputs */
+body.light .auth-card input {
+  background: #f0fdf9 !important;
+  border-color: rgba(20, 184, 166, 0.4) !important;
+  color: #0f172a !important;
+  font-weight: 500;
+}
+
+body.light .auth-card input::placeholder {
+  color: #94a3b8 !important;
+}
+
+body.light .auth-card input:focus {
+  background: #ffffff !important;
+  border-color: #0d9488 !important;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.18) !important;
+}
+
+body.light .auth-card input:-webkit-autofill,
+body.light .auth-card input:-webkit-autofill:hover,
+body.light .auth-card input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #0f172a !important;
+  -webkit-box-shadow: 0 0 0px 1000px #f0fdf9 inset !important;
+}
+
+/* Dark theme inputs better visibility */
+body:not(.light) .auth-card input {
+  border-color: rgba(148, 163, 184, 0.3) !important;
+}
+
+body:not(.light) .auth-card input::placeholder {
+  color: #64748b !important;
+}
+
+body:not(.light) .auth-card input:focus {
+  border-color: #14b8a6 !important;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.15) !important;
+}
+
+/* Eye button wrapper */
+.auth-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.auth-input-wrap input {
+  width: 100%;
+  margin-bottom: 0 !important;
+  padding-right: 48px !important;
+}
+
+.auth-eye-btn {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.1rem;
+  padding: 4px;
+  opacity: 0.55;
+  transition: opacity 0.15s;
+  user-select: none;
+  line-height: 1;
+}
+
+.auth-eye-btn:hover {
+  opacity: 1;
+}
+
+/* Google auth btn light fix */
+body.light .google-auth-btn {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: rgba(20, 184, 166, 0.3);
+}
+
+body.light .google-auth-btn:hover {
+  background: #f0fdf9;
+  border-color: rgba(20, 184, 166, 0.5);
+}
+/* Transition overlay при логіні */
+.login-transition-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: var(--bg-base, #0a0f1e);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeInOverlay 0.15s ease;
+}
+
+body.light .login-transition-overlay {
+  background: #e8f5f2;
+}
+
+@keyframes fadeInOverlay {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.login-transition-spinner {
+  font-size: 48px;
+  animation: pulseIcon 0.6s ease infinite alternate;
+}
+
+@keyframes pulseIcon {
+  from { transform: scale(0.9); opacity: 0.7; }
+  to   { transform: scale(1.1); opacity: 1; }
+}
+/* =====================================================
+   LIGHT THEME — LANDING & LOGIN
+   ===================================================== */
+
+/* Landing заголовок — бірюзово-фіолетовий замість синього */
+body.light .landing-hero h1 {
+  background: linear-gradient(90deg, #0d9488, #7c3aed);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+body.light .landing-hero p {
+  color: #475569;
+}
+
+/* Щит — прибираємо чорний фон, адаптуємо під світлу тему */
+body.light .main-shield-container {
+  background: transparent;
+}
+
+body.light .main-shield-img {
+  filter: brightness(0.85) saturate(1.3) hue-rotate(10deg);
+  box-shadow: 0 0 30px rgba(20, 184, 166, 0.3), 0 8px 24px rgba(0, 0, 0, 0.08);
+  border-radius: 28px;
+  background: linear-gradient(135deg, #e0f2fe, #f0fdf9);
+  padding: 10px;
+}
+
+/* ellipse та glow dots — приховуємо в світлій темі (вони для темного фону) */
+body.light .ellipse-5-shield,
+body.light .glow-dot {
+  display: none;
+}
+
+/* verified badge */
+body.light .verified-badge {
+  color: #0d9488;
+}
+
+/* login description */
+body.light .login-description {
+  color: #64748b;
+}
+
+/* auth footer link */
+body.light .auth-footer span {
+  color: #0d9488;
+  font-weight: 700;
+}
+
+body.light .auth-footer span:hover {
+  color: #0f766e;
+  text-decoration: underline;
+}
+
+/* auth-eye-btn */
+body.light .auth-eye-btn {
+  color: #64748b;
+}
+
+body.light .auth-eye-btn:hover {
+  color: #0d9488;
 }

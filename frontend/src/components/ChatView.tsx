@@ -112,6 +112,7 @@ const ChatView: React.FC<Props> = ({
   const [activeThread, setActiveThread] = useState<string | null>(
     threads[0]?.userId ?? null
   );
+  const [mobileShowThread, setMobileShowThread] = useState(false);
 
   const [input, setInput] = useState('');
   const [contextMenuMsgId, setContextMenuMsgId] = useState<string | null>(null);
@@ -191,7 +192,7 @@ const ChatView: React.FC<Props> = ({
   };
 
   return (
-    <div className="chat-layout">
+    <div className={`chat-layout ${mobileShowThread ? 'mobile-thread-open' : ''}`}>
       <aside className="chat-list-col">
         <div className="chat-list-header">
           <div>
@@ -224,7 +225,7 @@ const ChatView: React.FC<Props> = ({
                 type="button"
                 key={thread.userId}
                 className={`chat-thread-item ${isActive ? 'active' : ''}`}
-                onClick={() => setActiveThread(thread.userId)}
+                onClick={() => { setActiveThread(thread.userId); setMobileShowThread(true); }}
               >
                 <div className="thread-avatar-wrap">
                   <img
@@ -276,6 +277,13 @@ const ChatView: React.FC<Props> = ({
         {activeThread && activeUser ? (
           <>
             <div className="chat-room-header">
+              <button
+                className="chat-back-btn"
+                onClick={() => setMobileShowThread(false)}
+                aria-label="Назад до чатів"
+              >
+                ←
+              </button>
               <img
                 src={activeUser.avatarUrl}
                 alt={activeUser.name}

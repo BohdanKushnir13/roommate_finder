@@ -1,7 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Check,
+  Eye,
+  Heart,
+  Loader2,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { UserProfile } from '../data/types';
 import { supabase } from '../lib/supabaseClient';
-import '../pages/Preferences.css';
+import './MatchesView.css';
 
 interface MatchesViewProps {
   currentUserId: string;
@@ -11,182 +19,366 @@ interface MatchesViewProps {
   onReject: (userId: string) => Promise<void>;
 }
 
+interface LikeRow {
+  liker_id: string;
+  created_at: string | null;
+}
+
+interface PendingUserItem {
+  user: UserProfile;
+  likedAt: string | null;
+}
+
+const getCompatibilityScore = (user: UserProfile): number => {
+  if (typeof user.compatibilityScore === 'number') {
+    return Math.round(user.compatibilityScore);
+  }
+
+  const values = [
+    user.compatibility?.schedule ?? 50,
+    user.compatibility?.cleanliness ?? 50,
+    user.compatibility?.noise ?? 50,
+    user.compatibility?.social ?? 50,
+  ];
+
+  const total = values.reduce((sum, value) => sum + value, 0);
+
+  return Math.round(total / values.length);
+};
+
+const formatDate = (date: string | null): string => {
+  if (!date) return 'Щойно';
+
+  try {
+    return new Intl.DateTimeFormat('uk-UA', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(date));
+  } catch {
+    return 'Нещодавно';
+  }
+};
+
 const MatchesView: React.FC<MatchesViewProps> = ({
-                                                   currentUserId,
-                                                   allUsers,
-                                                   onOpenProfile,
-                                                   onAccept,
-                                                   onReject
-                                                 }) => {
-  const [pendingLikers, setPendingLikers] = useState<UserProfile[]>([]);
+  currentUserId,
+  allUsers,
+  onOpenProfile,
+  onAccept,
+  onReject,
+}) => {
+  const [pendingLikes, setPendingLikes] = useState<LikeRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const [toast, setToast] = useState('');
 
   const fetchPendingLikes = async () => {
-    if (!currentUserId) return;
-    setLoading(true);
+    if (!currentUserId) {
+      setPendingLikes([]);
+      setLoading(false);
+      return;
+    }
+
     try {
-      // 1. Хто лайкнув мене
-      const { data: whoLikedMe } = await supabase
-          .from('likes')
-          .select('liker_id')
-          .eq('liked_id', currentUserId);
+      setLoading(true);
 
-      // 2. Кого лайкнув я (щоб відсіяти тих, з ким уже є метч)
-      const { data: whoILiked } = await supabase
-          .from('likes')
-          .select('liked_id')
-          .eq('liker_id', currentUserId);
+      const { data: whoLikedMe, error: likedMeError } = await supabase
+        .from('likes')
+        .select('liker_id, created_at')
+        .eq('liked_id', currentUserId)
+        .order('created_at', { ascending: false });
 
-      const myLikes = whoILiked?.map(item => item.liked_id) || [];
-      const likers = whoLikedMe?.map(item => item.liker_id) || [];
+      if (likedMeError) throw likedMeError;
 
-      // 3. Залишаємо тільки тих, кого я ще не лайкнув
-      const pendingIds = likers.filter(id => !myLikes.includes(id));
+      const { data: whoILiked, error: iLikedError } = await supabase
+        .from('likes')
+        .select('liked_id')
+        .eq('liker_id', currentUserId);
 
-      // 4. Шукаємо їхні профілі серед усіх користувачів
-      const profiles = pendingIds
-          .map(id => allUsers.find(u => u.id === id))
-          .filter((u): u is UserProfile => u !== undefined);
+      if (iLikedError) throw iLikedError;
 
-      setPendingLikers(profiles);
-    } catch (err) {
-      console.error('Помилка завантаження очікуючих лайків:', err);
+      const myLikedIds = new Set(
+        (whoILiked ?? []).map(item => item.liked_id)
+      );
+
+      const pending = (whoLikedMe ?? [])
+        .filter(item => !myLikedIds.has(item.liker_id))
+        .map(item => ({
+          liker_id: item.liker_id,
+          created_at: item.created_at ?? null,
+        }));
+
+      setPendingLikes(pending);
+    } catch (error) {
+      console.error('Помилка завантаження очікуючих лайків:', error);
+      setToast('Не вдалося завантажити лайки. Спробуй оновити сторінку.');
     } finally {
       setLoading(false);
     }
   };
 
-  // Оновлюємо список при відкритті вкладки
   useEffect(() => {
     fetchPendingLikes();
   }, [currentUserId, allUsers]);
 
+  useEffect(() => {
+    if (!toast) return;
+
+    const timer = window.setTimeout(() => {
+      setToast('');
+    }, 3200);
+
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  const pendingUsers = useMemo<PendingUserItem[]>(() => {
+    const result: PendingUserItem[] = [];
+
+    pendingLikes.forEach(like => {
+      const foundUser = allUsers.find(user => user.id === like.liker_id);
+
+      if (foundUser) {
+        result.push({
+          user: foundUser,
+          likedAt: like.created_at,
+        });
+      }
+    });
+
+    return result;
+  }, [pendingLikes, allUsers]);
+
+  const averageCompatibility = useMemo(() => {
+    if (pendingUsers.length === 0) return 0;
+
+    const total = pendingUsers.reduce((sum, item) => {
+      return sum + getCompatibilityScore(item.user);
+    }, 0);
+
+    return Math.round(total / pendingUsers.length);
+  }, [pendingUsers]);
+
   const handleAccept = async (userId: string) => {
-    setProcessingId(userId);
-    await onAccept(userId);
-    await fetchPendingLikes(); // Оновлюємо список
-    setProcessingId(null);
+    try {
+      setProcessingId(userId);
+
+      await onAccept(userId);
+
+      setToast('Match створено! Тепер можна перейти до чату.');
+      await fetchPendingLikes();
+    } catch (error) {
+      console.error('Помилка прийняття лайку:', error);
+      setToast('Не вдалося прийняти лайк. Спробуй ще раз.');
+    } finally {
+      setProcessingId(null);
+    }
   };
 
   const handleReject = async (userId: string) => {
-    setProcessingId(userId);
-    await onReject(userId);
-    await fetchPendingLikes(); // Оновлюємо список
-    setProcessingId(null);
+    try {
+      setProcessingId(userId);
+
+      await onReject(userId);
+
+      setToast('Лайк відхилено.');
+      await fetchPendingLikes();
+    } catch (error) {
+      console.error('Помилка відхилення лайку:', error);
+      setToast('Не вдалося відхилити лайк. Спробуй ще раз.');
+    } finally {
+      setProcessingId(null);
+    }
   };
 
   if (loading) {
-    return <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-secondary)' }}>Завантаження списку...</div>;
+    return (
+      <div className="matches-page">
+        <div className="matches-loader-card">
+          <Loader2 className="matches-spinner" size={38} />
+
+          <h2>Завантажуємо лайки...</h2>
+
+          <p>Перевіряємо, хто хоче стати вашим сусідом.</p>
+        </div>
+      </div>
+    );
   }
 
   return (
-      <div className="pref-wrapper pref-wrapper-full" style={{ padding: '20px', height: '100%', overflowY: 'auto' }}>
-        <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
+    <div className="matches-page">
+      {toast && (
+        <div className="matches-toast">
+          {toast}
+        </div>
+      )}
 
-          <div style={{ marginBottom: '30px' }}>
-            <h1 className="pref-title" style={{ margin: 0 }}>Вам поставили лайк</h1>
-            <p className="pref-panel-sub" style={{ marginTop: '4px' }}>
-              Ці люди хочуть стати вашими сусідами. Перегляньте їхні профілі та прийміть рішення.
-            </p>
+      <section className="matches-hero">
+        <div className="matches-hero-content">
+          <div className="matches-hero-badge">
+            <Heart size={18} />
+            <span>Pending likes</span>
           </div>
 
-          {pendingLikers.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-secondary)' }}>
-                <div style={{ fontSize: '48px', marginBottom: '16px' }}>👀</div>
-                <h3>Поки що нових лайків немає</h3>
-                <p>Ваш профіль бачать інші користувачі. Коли хтось вподобає вас, він з'явиться тут!</p>
-              </div>
-          ) : (
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
-                gap: '20px'
-              }}>
-                {pendingLikers.map(user => (
-                    <div key={user.id} style={{
-                      background: 'var(--bg-color)',
-                      borderRadius: '16px',
-                      padding: '20px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      textAlign: 'center',
-                      border: '1px solid var(--border-color)',
-                      position: 'relative'
-                    }}>
-                      <img
-                          src={user.avatarUrl || '/img/Bohdan.png'}
-                          alt={user.name}
-                          style={{ width: '100px', height: '100px', borderRadius: '50%', objectFit: 'cover', marginBottom: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
-                      />
+          <h1>Вам поставили лайк</h1>
 
-                      <h3 style={{ margin: '0 0 4px 0', fontSize: '18px' }}>{user.name}, {user.age}</h3>
+          <p>
+            Перегляньте людей, яким сподобався ваш профіль, відкрийте деталі
+            та прийміть рішення щодо майбутнього сусідства.
+          </p>
 
-                      {/* Заготовка під відсоток метчінгу на майбутнє */}
-                      <div style={{
-                        background: 'rgba(99,102,241,0.1)', color: '#6366f1', padding: '4px 12px',
-                        borderRadius: '12px', fontSize: '12px', fontWeight: 'bold', marginBottom: '16px'
-                      }}>
-                        Сумісність: ~85%
-                      </div>
+          <div className="matches-stats-grid">
+            <div className="matches-stat-card">
+              <strong>{pendingUsers.length}</strong>
+              <span>нових лайків</span>
+            </div>
 
-                      {/* Три кнопки дій */}
-                      <div style={{ display: 'flex', gap: '12px', width: '100%', justifyContent: 'center' }}>
-                        {/* Відхилити */}
-                        <button
-                            onClick={() => handleReject(user.id)}
-                            disabled={processingId === user.id}
-                            title="Відхилити"
-                            style={{
-                              background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', border: 'none', borderRadius: '50%',
-                              width: '44px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              cursor: processingId === user.id ? 'not-allowed' : 'pointer', fontSize: '20px', transition: 'transform 0.2s'
-                            }}
-                            onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.1)'}
-                            onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
-                        >
-                          ✕
-                        </button>
+            <div className="matches-stat-card">
+              <strong>
+                {averageCompatibility > 0 ? `${averageCompatibility}%` : '—'}
+              </strong>
+              <span>середня сумісність</span>
+            </div>
 
-                        {/* Переглянути профіль */}
-                        <button
-                            onClick={() => onOpenProfile(user)}
-                            title="Профіль"
-                            style={{
-                              background: 'rgba(99, 102, 241, 0.1)', color: '#6366f1', border: 'none', borderRadius: '50%',
-                              width: '44px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              cursor: 'pointer', fontSize: '20px', transition: 'transform 0.2s'
-                            }}
-                            onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.1)'}
-                            onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
-                        >
-                          👤
-                        </button>
-
-                        {/* Прийняти */}
-                        <button
-                            onClick={() => handleAccept(user.id)}
-                            disabled={processingId === user.id}
-                            title="Прийняти"
-                            style={{
-                              background: 'linear-gradient(135deg, #22c55e, #16a34a)', color: 'white', border: 'none', borderRadius: '50%',
-                              width: '44px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              cursor: processingId === user.id ? 'not-allowed' : 'pointer', fontSize: '20px', boxShadow: '0 4px 10px rgba(34,197,94,0.3)', transition: 'transform 0.2s'
-                            }}
-                            onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.1)'}
-                            onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
-                        >
-                          ✓
-                        </button>
-                      </div>
-
-                    </div>
-                ))}
-              </div>
-          )}
+            <div className="matches-stat-card">
+              <strong>{allUsers.length}</strong>
+              <span>профілів у системі</span>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
+
+      {pendingUsers.length === 0 ? (
+        <section className="matches-empty-card">
+          <div className="matches-empty-icon">
+            <Eye size={54} />
+          </div>
+
+          <span className="matches-empty-kicker">
+            No new likes
+          </span>
+
+          <h2>Поки що нових лайків немає</h2>
+
+          <p>
+            Ваш профіль бачать інші користувачі. Коли хтось вподобає вас,
+            він з’явиться тут, і ви зможете переглянути профіль або створити match.
+          </p>
+
+          <div className="matches-empty-hint">
+            <Sparkles size={18} />
+
+            <span>
+              Порада: заповнений профіль, фото та райони підвищують шанс отримати лайки.
+            </span>
+          </div>
+        </section>
+      ) : (
+        <section className="matches-cards-grid">
+          {pendingUsers.map(({ user, likedAt }) => {
+            const compatibility = getCompatibilityScore(user);
+            const isProcessing = processingId === user.id;
+
+            return (
+              <article key={user.id} className="matches-card">
+                <div className="matches-card-decor" />
+
+                <div className="matches-avatar-wrap">
+                  <img
+                    src={user.avatarUrl || '/img/Bohdan.png'}
+                    alt={user.name}
+                    className="matches-avatar"
+                  />
+
+                  <div className="matches-heart-badge">
+                    <Heart size={16} fill="currentColor" />
+                  </div>
+                </div>
+
+                <h3>
+                  {user.name}, {user.age}
+                </h3>
+
+                <p className="matches-liked-date">
+                  Поставив/ла лайк: {formatDate(likedAt)}
+                </p>
+
+                <div className="matches-compat-box">
+                  <div className="matches-compat-header">
+                    <span>Сумісність</span>
+                    <strong>{compatibility}%</strong>
+                  </div>
+
+                  <div className="matches-compat-track">
+                    <div
+                      className={`matches-compat-fill matches-compat-fill-${Math.round(
+                        compatibility / 10
+                      ) * 10}`}
+                    />
+                  </div>
+                </div>
+
+                <div className="matches-info-row">
+                  <span>
+                    {user.districts?.[0] || 'Район не вказано'}
+                  </span>
+
+                  <span>
+                    {user.budget?.min?.toLocaleString?.() || '—'}–
+                    {user.budget?.max?.toLocaleString?.() || '—'} грн
+                  </span>
+                </div>
+
+                <p className="matches-bio">
+                  {user.bio ||
+                    'Користувач ще не додав опис, але ви можете переглянути повний профіль.'}
+                </p>
+
+                <div className="matches-actions">
+                  <button
+                    type="button"
+                    className="matches-action-btn matches-reject-btn"
+                    onClick={() => handleReject(user.id)}
+                    disabled={isProcessing}
+                    title="Відхилити"
+                  >
+                    {isProcessing ? (
+                      <Loader2 className="matches-spinner" size={20} />
+                    ) : (
+                      <X size={22} />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="matches-action-btn matches-profile-btn"
+                    onClick={() => onOpenProfile(user)}
+                    disabled={isProcessing}
+                    title="Переглянути профіль"
+                  >
+                    <Eye size={21} />
+                  </button>
+
+                  <button
+                    type="button"
+                    className="matches-action-btn matches-accept-btn"
+                    onClick={() => handleAccept(user.id)}
+                    disabled={isProcessing}
+                    title="Прийняти"
+                  >
+                    {isProcessing ? (
+                      <Loader2 className="matches-spinner" size={20} />
+                    ) : (
+                      <Check size={24} />
+                    )}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </section>
+      )}
+    </div>
   );
 };
 

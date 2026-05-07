@@ -647,3 +647,38 @@ body.light .support-pro-form button {
     display: block;
   }
 }
+.auth-footer {
+  margin-top: 16px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.auth-switch-btn {
+  margin-left: 6px;
+  background: none;
+  border: none;
+  color: #60a5fa;
+  font-weight: 800;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-switch-btn:hover {
+  color: #93c5fd;
+}
+
+.auth-message {
+  font-size: 0.8rem;
+  margin-bottom: 10px;
+  line-height: 1.4;
+}
+
+.auth-message-error {
+  color: #ef4444;
+}
+
+.auth-message-success {
+  color: #22c55e;
+}

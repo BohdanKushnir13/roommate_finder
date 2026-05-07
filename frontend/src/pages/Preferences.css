@@ -3246,3 +3246,144 @@ body.light .pretty-checkbox input[type="checkbox"] {
 body.light .about-extra-row {
   color: #374151;
 }
+.profile-photo-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  width: 100%;
+}
+
+.profile-photo-action-btn {
+  flex: 1;
+  border: none;
+  border-radius: 10px;
+  padding: 9px 10px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.profile-photo-action-btn.main {
+  background: rgba(99, 102, 241, 0.18);
+  color: #c4b5fd;
+  border: 1px solid rgba(99, 102, 241, 0.35);
+}
+
+.profile-photo-action-btn.main:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.profile-photo-action-btn.danger {
+  background: rgba(239, 68, 68, 0.14);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+.profile-main-badge {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #7c3aed;
+  color: white;
+  font-size: 0.7rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 2px #1e293b;
+}
+/* =========================
+   TOP TOAST
+========================= */
+
+.profile-toast {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 99999;
+
+  min-width: 320px;
+  max-width: 90vw;
+
+  padding: 16px 24px;
+
+  border-radius: 18px;
+
+  background:
+    linear-gradient(
+      135deg,
+      rgba(124, 58, 237, 0.96),
+      rgba(99, 102, 241, 0.96)
+    );
+
+  border: 1px solid rgba(255,255,255,0.15);
+
+  box-shadow:
+    0 15px 40px rgba(0,0,0,0.45),
+    0 0 30px rgba(124, 58, 237, 0.35);
+
+  backdrop-filter: blur(14px);
+
+  color: white;
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  animation:
+    toastSlideDown 0.35s ease,
+    toastGlow 2.5s infinite alternate;
+}
+
+/* Glow animation */
+@keyframes toastGlow {
+  from {
+    box-shadow:
+      0 15px 40px rgba(0,0,0,0.45),
+      0 0 20px rgba(124, 58, 237, 0.25);
+  }
+
+  to {
+    box-shadow:
+      0 15px 40px rgba(0,0,0,0.45),
+      0 0 40px rgba(139, 92, 246, 0.55);
+  }
+}
+
+/* Slide animation */
+@keyframes toastSlideDown {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -30px) scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+/* =========================
+   MOBILE
+========================= */
+
+@media (max-width: 768px) {
+  .profile-toast {
+    width: calc(100% - 32px);
+
+    top: 16px;
+
+    padding: 14px 18px;
+
+    font-size: 0.88rem;
+
+    border-radius: 16px;
+  }
+}

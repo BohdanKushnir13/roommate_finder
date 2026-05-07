@@ -401,3 +401,68 @@ body.light .sv-pw-btn {
 .sv-eye-btn:hover {
   opacity: 1;
 }
+
+.sec-inline-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.sv-secondary-btn {
+  min-height: 48px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  color: var(--text-primary);
+  background: rgba(148, 163, 184, 0.1);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.sv-secondary-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.sec-password-wrap {
+  position: relative;
+}
+
+.sec-password-wrap .sv-input {
+  padding-right: 52px;
+}
+
+.sec-eye-btn {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  transform: translateY(-50%);
+  border-radius: 12px;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+}
+.sec-success-box {
+  padding: 22px;
+  border-radius: 22px;
+  text-align: center;
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.22);
+}
+
+.sec-success-box h4 {
+  margin: 10px 0 8px;
+  color: #bbf7d0;
+  font-size: 1.1rem;
+  font-weight: 950;
+}
+
+.sec-success-box p {
+  margin: 0 0 18px;
+  color: #d1fae5;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}

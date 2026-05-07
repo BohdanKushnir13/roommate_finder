@@ -1,23 +1,80 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion, PanInfo, useMotionValue, useTransform } from 'framer-motion';
 import { UserProfile } from '../data/types';
 import './SwipeCard.css';
 
+interface ExtendedUserProfile extends UserProfile {
+  profilePhotos?: string[];
+}
+
 interface Props {
-  user: UserProfile;
+  user: ExtendedUserProfile;
   onSwipe: (direction: 'left' | 'right') => void;
 }
 
+const clampPercent = (value: number) => {
+  return Math.max(0, Math.min(100, Math.round(value)));
+};
+
+const getMatchLabel = (score: number) => {
+  if (score >= 85) return 'PERFECT';
+  if (score >= 70) return 'STRONG';
+  if (score >= 50) return 'MEDIUM';
+
+  return 'LOW';
+};
+
 export const SwipeCard: React.FC<Props> = ({ user, onSwipe }) => {
+  const [activePhotoIndex, setActivePhotoIndex] = useState(0);
+
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-150, 150], [-15, 15]);
 
-  const handleDragEnd = (_: any, info: PanInfo) => {
+  const likeOpacity = useTransform(x, [20, 120], [0, 1]);
+  const nopeOpacity = useTransform(x, [-20, -120], [0, 1]);
+
+  const photos = useMemo(() => {
+    const list = [
+      ...(user.profilePhotos ?? []),
+      user.avatarUrl,
+    ].filter(Boolean);
+
+    return Array.from(new Set(list.length > 0 ? list : ['/img/Bohdan.png']));
+  }, [user.profilePhotos, user.avatarUrl]);
+
+  const activePhoto = photos[activePhotoIndex] || '/img/Bohdan.png';
+
+  const showPreviousPhoto = (e: React.MouseEvent) => {
+    e.stopPropagation();
+
+    setActivePhotoIndex(prev =>
+      prev === 0 ? photos.length - 1 : prev - 1
+    );
+  };
+
+  const showNextPhoto = (e: React.MouseEvent) => {
+    e.stopPropagation();
+
+    setActivePhotoIndex(prev =>
+      prev === photos.length - 1 ? 0 : prev + 1
+    );
+  };
+
+  const handleDragEnd = (
+    _: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo
+  ) => {
     if (info.offset.x > 100) onSwipe('right');
     else if (info.offset.x < -100) onSwipe('left');
   };
 
-  const matchScore = user.compatibilityScore ?? 0;
+  const matchScore = clampPercent(user.compatibilityScore ?? 0);
+  const matchLabel = getMatchLabel(matchScore);
+
+  const radius = 34;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset =
+    circumference - (matchScore / 100) * circumference;
 
   return (
     <motion.div
@@ -31,119 +88,123 @@ export const SwipeCard: React.FC<Props> = ({ user, onSwipe }) => {
       transition={{ duration: 0.45, ease: [0.34, 1.56, 0.64, 1] }}
     >
       <div className="swipe-card">
-        <img src={user.avatarUrl} alt={user.name} className="card-image" />
+        <img
+          src={activePhoto}
+          alt={user.name}
+          className="card-image"
+        />
+
+        {photos.length > 1 && (
+          <>
+            <button
+              type="button"
+              className="swipe-photo-arrow left"
+              onClick={showPreviousPhoto}
+            >
+              ‹
+            </button>
+
+            <button
+              type="button"
+              className="swipe-photo-arrow right"
+              onClick={showNextPhoto}
+            >
+              ›
+            </button>
+
+            <div className="swipe-photo-dots">
+              {photos.map((photo, index) => (
+                <button
+                  key={`${photo}-${index}`}
+                  type="button"
+                  className={`swipe-photo-dot ${
+                    index === activePhotoIndex ? 'active' : ''
+                  }`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActivePhotoIndex(index);
+                  }}
+                  aria-label={`Фото ${index + 1}`}
+                />
+              ))}
+            </div>
+          </>
+        )}
 
         <motion.div
           className="card-overlay-like"
-          style={{ opacity: useTransform(x, [20, 120], [0, 1]) }}
+          style={{ opacity: likeOpacity }}
         >
           LIKE ✓
         </motion.div>
 
         <motion.div
           className="card-overlay-nope"
-          style={{ opacity: useTransform(x, [-20, -120], [0, 1]) }}
+          style={{ opacity: nopeOpacity }}
         >
           NOPE ✕
         </motion.div>
 
         {user.compatibilityScore !== undefined && (
-          <div className="card-match-badge">
-            {matchScore}% MATCH
+          <div className="card-match-ring" aria-label={`${matchScore}% match`}>
+            <svg
+              className="card-match-ring-svg"
+              width="92"
+              height="92"
+              viewBox="0 0 92 92"
+            >
+              <circle
+                className="card-match-ring-bg"
+                cx="46"
+                cy="46"
+                r={radius}
+              />
+
+              <motion.circle
+                className="card-match-ring-progress"
+                cx="46"
+                cy="46"
+                r={radius}
+                strokeDasharray={circumference}
+                initial={{ strokeDashoffset: circumference }}
+                animate={{ strokeDashoffset }}
+                transition={{ duration: 0.9, ease: 'easeOut' }}
+              />
+            </svg>
+
+            <div className="card-match-ring-text">
+              <strong>{matchScore}%</strong>
+              <span>{matchLabel}</span>
+            </div>
           </div>
         )}
-
-        <div className="card-mobile-info">
-          <div className="card-mobile-header">
-            <div>
-              <h2 className="card-mobile-name">
-                {user.name}, {user.age}
-              </h2>
-
-              {user.compatibilityScore !== undefined && (
-                <span className="card-mobile-match-score">
-                  {matchScore}% match
-                </span>
-              )}
-            </div>
-
-            <p className="card-mobile-bio">{user.bio}</p>
-          </div>
-
-          <div className="card-mobile-tags">
-            {user.districts.map((district) => (
-              <span key={district} className="card-mobile-tag">
-                {district}
-              </span>
-            ))}
-          </div>
-
-          <div className="card-mobile-lifestyle">
-            <span>🌙</span>
-            <span>🐾</span>
-            <span>🚭</span>
-            <span>🎮</span>
-          </div>
-
-          <div className="card-mobile-compat">
-            <div className="card-compat-row">
-              <span>Schedule</span>
-              <div className="card-compat-bar">
-                <div style={{ width: `${user.compatibility?.schedule ?? 50}%` }} />
-              </div>
-              <span>{user.compatibility?.schedule ?? 50}%</span>
-            </div>
-
-            <div className="card-compat-row">
-              <span>Cleanliness</span>
-              <div className="card-compat-bar">
-                <div style={{ width: `${user.compatibility?.cleanliness ?? 50}%` }} />
-              </div>
-              <span>{user.compatibility?.cleanliness ?? 50}%</span>
-            </div>
-
-            <div className="card-compat-row">
-              <span>Noise</span>
-              <div className="card-compat-bar">
-                <div style={{ width: `${user.compatibility?.noise ?? 50}%` }} />
-              </div>
-              <span>{user.compatibility?.noise ?? 50}%</span>
-            </div>
-
-            <div className="card-compat-row">
-              <span>Social</span>
-              <div className="card-compat-bar">
-                <div style={{ width: `${user.compatibility?.social ?? 50}%` }} />
-              </div>
-              <span>{user.compatibility?.social ?? 50}%</span>
-            </div>
-          </div>
-        </div>
 
         <div className="card-info">
           <div className="card-name-row">
             <h2 className="card-name">
               {user.name}, {user.age}
             </h2>
-
-            {user.compatibilityScore !== undefined && (
-              <span className="card-match-score">
-                {matchScore}% match
-              </span>
-            )}
           </div>
 
-          <p className="card-bio">{user.bio}</p>
+          <p className="card-bio">
+            {user.bio || 'Користувач ще не додав опис профілю.'}
+          </p>
 
           <div className="card-tags">
-            {user.districts.map((district) => (
-              <span key={district} className="tag">
-                {district}
-              </span>
-            ))}
+            {user.districts.length > 0 ? (
+              user.districts.map(district => (
+                <span key={district} className="tag">
+                  {district}
+                </span>
+              ))
+            ) : (
+              <span className="tag">Район не вказано</span>
+            )}
           </div>
         </div>
       </div>
     </motion.div>
   );
 };
+
+export default SwipeCard;

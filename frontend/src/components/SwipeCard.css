@@ -161,20 +161,7 @@ body.light .swipe-card-info {
   background: linear-gradient(to top, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.6) 60%, transparent 100%);
   color: var(--text-primary);
 }
-.card-match-badge {
-  position: absolute;
-  top: 18px;
-  left: 18px;
-  z-index: 8;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: rgba(16, 185, 129, 0.92);
-  color: white;
-  font-size: 0.75rem;
-  font-weight: 900;
-  letter-spacing: 1px;
-  box-shadow: 0 8px 20px rgba(16, 185, 129, 0.35);
-}
+
 
 .card-name-row {
   display: flex;
@@ -207,4 +194,184 @@ body.light .card-mobile-match-score {
 
 body.light .card-match-badge {
   background: rgba(13, 148, 136, 0.92);
+}
+.card-match-ring {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+
+  width: 92px;
+  height: 92px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  z-index: 15;
+
+  border-radius: 50%;
+
+  backdrop-filter: blur(10px);
+
+  background: rgba(10, 14, 30, 0.55);
+
+  box-shadow:
+    0 0 25px rgba(139, 92, 246, 0.35),
+    inset 0 0 18px rgba(255,255,255,0.04);
+
+  animation: pulseRing 3s infinite ease-in-out;
+}
+
+.card-match-ring-svg {
+  position: absolute;
+  inset: 0;
+
+  transform: rotate(-90deg);
+}
+
+.card-match-ring-bg {
+  fill: transparent;
+
+  stroke: rgba(255,255,255,0.08);
+  stroke-width: 8;
+}
+
+.card-match-ring-progress {
+  fill: transparent;
+
+  stroke: #8b5cf6;
+  stroke-width: 8;
+  stroke-linecap: round;
+
+  filter:
+    drop-shadow(0 0 8px rgba(139,92,246,0.8))
+    drop-shadow(0 0 18px rgba(139,92,246,0.45));
+
+  transform-origin: center;
+}
+
+body.light .card-match-ring-progress {
+  stroke: #10b981;
+
+  filter:
+    drop-shadow(0 0 8px rgba(16,185,129,0.75))
+    drop-shadow(0 0 18px rgba(16,185,129,0.35));
+}
+
+.card-match-ring-content {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  z-index: 2;
+
+  text-align: center;
+}
+
+.card-match-ring-content strong {
+  font-size: 1.15rem;
+  font-weight: 800;
+
+  color: white;
+
+  line-height: 1;
+}
+
+.card-match-ring-content span {
+  margin-top: 3px;
+
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+
+  color: rgba(255,255,255,0.72);
+}
+
+@keyframes pulseRing {
+  0% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.035);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 768px) {
+  .card-match-ring {
+    width: 74px;
+    height: 74px;
+
+    top: 12px;
+    right: 12px;
+  }
+
+  .card-match-ring-content strong {
+    font-size: 0.95rem;
+  }
+
+  .card-match-ring-content span {
+    font-size: 0.5rem;
+  }
+}
+.swipe-photo-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 12;
+  transform: translateY(-50%);
+
+  width: 42px;
+  height: 42px;
+
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.72);
+  color: white;
+
+  font-size: 2rem;
+  font-weight: 800;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+}
+
+.swipe-photo-arrow.left {
+  left: 14px;
+}
+
+.swipe-photo-arrow.right {
+  right: 14px;
+}
+
+.swipe-photo-dots {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  right: 18px;
+  z-index: 12;
+
+  display: flex;
+  gap: 6px;
+}
+
+.swipe-photo-dot {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+}
+
+.swipe-photo-dot.active {
+  background: white;
 }

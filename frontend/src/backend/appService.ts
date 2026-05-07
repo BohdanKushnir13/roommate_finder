@@ -8,12 +8,24 @@ export interface MyProfileData {
   avatarUrl: string;
 }
 
+export interface ExtendedUserProfile extends UserProfile {
+  profilePhotos?: string[];
+  qualities?: string[];
+  blockedTraits?: string[];
+  housingStatus?: 'looking' | 'has_flat';
+  petType?: string;
+  petName?: string;
+  petDescription?: string;
+  petPhotoUrl?: string;
+}
+
 export interface AppData {
   currentAuthUserId: string | null;
   isLoggedIn: boolean;
   myProfileData: MyProfileData;
-  users: UserProfile[];
-  allUsers: UserProfile[];
+  myUserProfile?: ExtendedUserProfile | null;
+  users: ExtendedUserProfile[];
+  allUsers: ExtendedUserProfile[];
   chats: ChatThread[];
   matches: string[];
   chatIdsByUser: Record<string, string>;
@@ -27,23 +39,177 @@ const defaultProfile: MyProfileData = {
   avatarUrl: '/img/Bohdan.png',
 };
 
-const mapProfileToUser = (profile: any): UserProfile => ({
-  id: profile.id,
-  name: profile.name ?? 'New User',
-  age: profile.age ?? 18,
-  avatarUrl: profile.avatar_url || '/img/Bohdan.png',
-  districts: (profile.profile_districts?.map((d: any) => d.district) ?? [
-    'Frankivsky',
-  ]) as any,
-  budget: {
-    min: profile.budget_min ?? 5000,
-    max: profile.budget_max ?? 15000,
-  },
-  dealbreakers:
-    profile.profile_dealbreakers?.map((d: any) => d.dealbreaker) ?? [],
-  hasPet: profile.has_pet ?? false,
-  bio: profile.bio ?? 'Профіль користувача RoomMate.',
-});
+const DEFAULT_COMPATIBILITY = {
+  schedule: 50,
+  cleanliness: 50,
+  noise: 50,
+  social: 50,
+};
+
+const PROFILE_SELECT = `
+  *,
+  compatibility_settings(
+    profile_id,
+    schedule,
+    cleanliness,
+    noise,
+    social
+  ),
+  profile_districts(district),
+  profile_dealbreakers(dealbreaker),
+  profile_qualities(quality),
+  profile_blocked_traits(trait),
+  profile_photos(
+    id,
+    profile_id,
+    photo_url,
+    storage_path,
+    is_main,
+    created_at
+  ),
+  profile_pet_photos(
+    id,
+    profile_id,
+    photo_url,
+    storage_path,
+    created_at
+  )
+`;
+
+const RESET_PASSWORD_PATH = '/reset-password';
+const PASSWORD_CHANGE_TIMEOUT_MS = 15000;
+
+const isValidEmail = (email: string) => {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+};
+
+const normalizeEmail = (email: string) => {
+  return email.trim().toLowerCase();
+};
+
+const normalizePassword = (password: string) => {
+  return password.trim();
+};
+
+const getResetPasswordRedirectUrl = () => {
+  return `${window.location.origin}${RESET_PASSWORD_PATH}`;
+};
+
+const getFriendlyAuthError = (error: any) => {
+  const message = String(error?.message || error || '').toLowerCase();
+
+  if (
+    message.includes('rate limit') ||
+    message.includes('too many requests') ||
+    message.includes('security purposes') ||
+    message.includes('request this after')
+  ) {
+    return 'Забагато спроб. Зачекай кілька хвилин і спробуй ще раз.';
+  }
+
+  if (
+    message.includes('invalid') ||
+    message.includes('otp') ||
+    message.includes('nonce') ||
+    message.includes('token')
+  ) {
+    return 'Невірний код підтвердження. Перевір код і введи ще раз.';
+  }
+
+  if (message.includes('expired')) {
+    return 'Код підтвердження прострочений. Надішли новий код.';
+  }
+
+  if (message.includes('same password')) {
+    return 'Новий пароль має відрізнятися від поточного.';
+  }
+
+  if (message.includes('password')) {
+    return 'Пароль занадто простий або некоректний. Мінімум 6 символів.';
+  }
+
+  if (message.includes('email')) {
+    return 'Не вдалося виконати дію з email. Перевір адресу і спробуй ще раз.';
+  }
+
+  return error?.message || 'Сталася помилка. Спробуй ще раз.';
+};
+
+const withTimeout = async <T,>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  timeoutMessage: string
+): Promise<T> => {
+  let timerId: number | undefined;
+
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timerId = window.setTimeout(() => {
+      reject(new Error(timeoutMessage));
+    }, timeoutMs);
+  });
+
+  try {
+    return await Promise.race([promise, timeoutPromise]);
+  } finally {
+    if (timerId) {
+      window.clearTimeout(timerId);
+    }
+  }
+};
+
+const getSafeProfilePhotos = (profile: any): string[] => {
+  const photos =
+    profile.profile_photos
+      ?.slice()
+      ?.sort((a: any, b: any) => Number(b.is_main) - Number(a.is_main))
+      ?.map((photo: any) => photo.photo_url)
+      ?.filter(Boolean) ?? [];
+
+  const fallbackPhoto = profile.avatar_url || '/img/Bohdan.png';
+  const allPhotos = photos.length > 0 ? photos : [fallbackPhoto];
+
+  return Array.from(new Set(allPhotos));
+};
+
+const mapProfileToUser = (profile: any): ExtendedUserProfile => {
+  const profilePhotos = getSafeProfilePhotos(profile);
+  const petPhotoUrl = profile.profile_pet_photos?.[0]?.photo_url || '';
+
+  return {
+    id: profile.id,
+    name: profile.name ?? 'New User',
+    age: profile.age ?? 18,
+    avatarUrl: profilePhotos[0] || profile.avatar_url || '/img/Bohdan.png',
+    profilePhotos,
+
+    districts: (profile.profile_districts?.map((item: any) => item.district) ?? []) as any,
+
+    budget: {
+      min: profile.budget_min ?? 5000,
+      max: profile.budget_max ?? 15000,
+    },
+
+    dealbreakers:
+      profile.profile_dealbreakers?.map((item: any) => item.dealbreaker) ?? [],
+
+    qualities:
+      profile.profile_qualities?.map((item: any) => item.quality) ?? [],
+
+    blockedTraits:
+      profile.profile_blocked_traits?.map((item: any) => item.trait) ?? [],
+
+    hasPet: profile.has_pet ?? false,
+    petType: profile.pet_type ?? '',
+    petName: profile.pet_name ?? '',
+    petDescription: profile.pet_description ?? '',
+    petPhotoUrl,
+
+    housingStatus: profile.housing_status ?? 'looking',
+    bio: profile.bio ?? '',
+
+    compatibility: profile.compatibility_settings?.[0] ?? DEFAULT_COMPATIBILITY,
+  };
+};
 
 const loadMatchesAndChats = async (myId: string) => {
   const { data: matchRows, error: matchError } = await supabase
@@ -55,8 +221,8 @@ const loadMatchesAndChats = async (myId: string) => {
 
   const safeMatches = matchRows ?? [];
 
-  const matchedUserIds = safeMatches.map((m: any) =>
-    m.user1_id === myId ? m.user2_id : m.user1_id
+  const matchedUserIds = safeMatches.map((match: any) =>
+    match.user1_id === myId ? match.user2_id : match.user1_id
   );
 
   if (safeMatches.length === 0) {
@@ -67,7 +233,7 @@ const loadMatchesAndChats = async (myId: string) => {
     };
   }
 
-  const matchIds = safeMatches.map((m: any) => m.id);
+  const matchIds = safeMatches.map((match: any) => match.id);
 
   const { data: chatRows, error: chatError } = await supabase
     .from('chats')
@@ -81,7 +247,8 @@ const loadMatchesAndChats = async (myId: string) => {
   const threads: ChatThread[] = [];
 
   for (const chat of safeChats) {
-    const match = safeMatches.find((m: any) => m.id === chat.match_id);
+    const match = safeMatches.find((item: any) => item.id === chat.match_id);
+
     if (!match) continue;
 
     const otherUserId =
@@ -100,12 +267,16 @@ const loadMatchesAndChats = async (myId: string) => {
     threads.push({
       userId: otherUserId,
       lastSeen: new Date(),
-      messages: (messageRows ?? []).map((msg: any) => ({
-        id: msg.id,
-        senderId: msg.sender_id === myId ? 'me' : otherUserId,
-        text: msg.text,
-        timestamp: new Date(msg.created_at.includes('Z') ? msg.created_at : `${msg.created_at}Z`),
-        isRead: msg.is_read
+      messages: (messageRows ?? []).map((message: any) => ({
+        id: message.id,
+        senderId: message.sender_id === myId ? 'me' : otherUserId,
+        text: message.text,
+        timestamp: new Date(
+          message.created_at?.includes('Z')
+            ? message.created_at
+            : `${message.created_at}Z`
+        ),
+        isRead: message.is_read,
       })),
     });
   }
@@ -121,13 +292,17 @@ export const appService = {
   async loadAppData(): Promise<AppData> {
     const {
       data: { user },
+      error: userError,
     } = await supabase.auth.getUser();
+
+    if (userError) throw userError;
 
     if (!user) {
       return {
         currentAuthUserId: null,
         isLoggedIn: false,
         myProfileData: defaultProfile,
+        myUserProfile: null,
         users: [],
         allUsers: [],
         chats: [],
@@ -137,58 +312,65 @@ export const appService = {
       };
     }
 
-    const { data: myProfile } = await supabase
+    const { data: myProfile, error: myProfileError } = await supabase
       .from('profiles')
-      .select('*')
+      .select(PROFILE_SELECT)
       .eq('id', user.id)
-      .single();
+      .maybeSingle();
+
+    if (myProfileError) throw myProfileError;
 
     const myProfileData: MyProfileData = myProfile
       ? {
           name: myProfile.name ?? 'User',
           age: myProfile.age ?? 19,
           bio: myProfile.bio ?? '',
-          avatarUrl: myProfile.avatar_url || '/img/Bohdan.png',
+          avatarUrl:
+            getSafeProfilePhotos(myProfile)[0] ||
+            myProfile.avatar_url ||
+            '/img/Bohdan.png',
         }
       : defaultProfile;
 
+    const myUserProfile = myProfile ? mapProfileToUser(myProfile) : null;
+
     const { data: profiles, error: usersError } = await supabase
       .from('profiles')
-      .select(`
-        *,
-        profile_districts(district),
-        profile_dealbreakers(dealbreaker)
-      `)
+      .select(PROFILE_SELECT)
       .neq('id', user.id);
 
     if (usersError) throw usersError;
 
-    const { data: myLikes } = await supabase
+    const { data: myLikes, error: myLikesError } = await supabase
       .from('likes')
       .select('liked_id')
       .eq('liker_id', user.id);
 
-    const likedIds = new Set((myLikes ?? []).map((l: any) => l.liked_id));
+    if (myLikesError) throw myLikesError;
 
-    const { data: receivedLikes } = await supabase
-        .from('likes')
-        .select('liker_id')
-        .eq('liked_id', user.id);
+    const likedIds = new Set((myLikes ?? []).map((like: any) => like.liked_id));
+
+    const { data: receivedLikes, error: receivedLikesError } = await supabase
+      .from('likes')
+      .select('liker_id')
+      .eq('liked_id', user.id);
+
+    if (receivedLikesError) throw receivedLikesError;
 
     const pendingLikesCount = (receivedLikes ?? []).filter(
-        (l: any) => !likedIds.has(l.liker_id)
+      (like: any) => !likedIds.has(like.liker_id)
     ).length;
 
     const mappedUsers = (profiles ?? []).map(mapProfileToUser);
-
     const matchData = await loadMatchesAndChats(user.id);
 
     return {
       currentAuthUserId: user.id,
       isLoggedIn: true,
       myProfileData,
+      myUserProfile,
       allUsers: mappedUsers,
-      users: mappedUsers.filter((u) => !likedIds.has(u.id)),
+      users: mappedUsers.filter(item => !likedIds.has(item.id)),
       chats: matchData.chats,
       matches: matchData.matches,
       chatIdsByUser: matchData.chatIdsByUser,
@@ -196,35 +378,64 @@ export const appService = {
     };
   },
 
+  async getCurrentAuthUser() {
+    const { data, error } = await supabase.auth.getUser();
+
+    if (error) throw error;
+
+    return data.user;
+  },
+
+  async getCurrentEmail() {
+    const user = await this.getCurrentAuthUser();
+
+    return user?.email ?? '';
+  },
+
   async signOut() {
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+
+    if (error) throw error;
   },
 
   async likeUser(likerId: string, likedId: string) {
-  const { error } = await supabase.from('likes').insert({
-    liker_id: likerId,
-    liked_id: likedId,
-  });
+    const { error } = await supabase
+      .from('likes')
+      .insert({
+        liker_id: likerId,
+        liked_id: likedId,
+      });
 
-  if (error) throw error;
+    if (error) throw error;
 
-  // Перевіряємо чи є взаємний лайк
-  const { data } = await supabase
-    .from('likes')
-    .select('id')
-    .eq('liker_id', likedId)
-    .eq('liked_id', likerId)
-    .maybeSingle();
+    const { data: mutualLike, error: mutualLikeError } = await supabase
+      .from('likes')
+      .select('id')
+      .eq('liker_id', likedId)
+      .eq('liked_id', likerId)
+      .maybeSingle();
 
-  return { isMatch: !!data };
-},
+    if (mutualLikeError) throw mutualLikeError;
+
+    return {
+      isMatch: Boolean(mutualLike),
+    };
+  },
 
   async sendMessage(chatId: string, senderId: string, text: string) {
-    const { error } = await supabase.from('messages').insert({
-      chat_id: chatId,
-      sender_id: senderId,
-      text,
-    });
+    const cleanText = text.trim();
+
+    if (!cleanText) {
+      throw new Error('Повідомлення не може бути порожнім');
+    }
+
+    const { error } = await supabase
+      .from('messages')
+      .insert({
+        chat_id: chatId,
+        sender_id: senderId,
+        text: cleanText,
+      });
 
     if (error) throw error;
   },
@@ -243,13 +454,155 @@ export const appService = {
     if (error) throw error;
   },
 
+  async sendPasswordResetEmail(email?: string) {
+    const currentEmail = await this.getCurrentEmail();
+    const cleanEmail = normalizeEmail(email || currentEmail);
+
+    if (!cleanEmail) {
+      throw new Error('Не вдалося визначити email акаунта. Введи email вручну.');
+    }
+
+    if (!isValidEmail(cleanEmail)) {
+      throw new Error('Введи коректний email.');
+    }
+
+    const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+      redirectTo: getResetPasswordRedirectUrl(),
+    });
+
+    if (error) {
+      throw new Error(getFriendlyAuthError(error));
+    }
+
+    return cleanEmail;
+  },
+
+  async sendPasswordChangeCode() {
+    const currentEmail = await this.getCurrentEmail();
+
+    if (!currentEmail) {
+      throw new Error('Не вдалося визначити email поточного акаунта.');
+    }
+
+    const { error } = await withTimeout(
+      supabase.auth.reauthenticate(),
+      PASSWORD_CHANGE_TIMEOUT_MS,
+      'Надсилання коду триває занадто довго. Перевір інтернет і спробуй ще раз.'
+    );
+
+    if (error) {
+      throw new Error(getFriendlyAuthError(error));
+    }
+
+    return currentEmail;
+  },
+
+  async changePasswordWithCode(code: string, newPassword: string) {
+    const cleanCode = code.trim();
+    const cleanPassword = normalizePassword(newPassword);
+
+    if (!cleanCode) {
+      throw new Error('Введи код підтвердження з пошти.');
+    }
+
+    if (cleanCode.length < 6) {
+      throw new Error('Код підтвердження має містити 6 цифр.');
+    }
+
+    if (!cleanPassword) {
+      throw new Error('Введи новий пароль.');
+    }
+
+    if (cleanPassword.length < 6) {
+      throw new Error('Пароль має містити мінімум 6 символів.');
+    }
+
+    const { data, error } = await withTimeout(
+      supabase.auth.updateUser({
+        password: cleanPassword,
+        nonce: cleanCode,
+      }),
+      PASSWORD_CHANGE_TIMEOUT_MS,
+      'Збереження пароля триває занадто довго. Надішли новий код і спробуй ще раз.'
+    );
+
+    if (error) {
+      throw new Error(getFriendlyAuthError(error));
+    }
+
+    if (!data.user) {
+      throw new Error('Пароль змінено, але не вдалося оновити дані користувача. Перезайди в акаунт.');
+    }
+
+    return data.user;
+  },
+
+  async sendEmailChangeConfirmation(newEmail: string) {
+    const cleanEmail = normalizeEmail(newEmail);
+
+    if (!cleanEmail) {
+      throw new Error('Введи новий email для входу.');
+    }
+
+    if (!isValidEmail(cleanEmail)) {
+      throw new Error('Введи коректний email.');
+    }
+
+    const currentEmail = await this.getCurrentEmail();
+
+    if (currentEmail && normalizeEmail(currentEmail) === cleanEmail) {
+      throw new Error('Новий email має відрізнятися від поточного.');
+    }
+
+    const { error } = await supabase.auth.updateUser({
+      email: cleanEmail,
+    });
+
+    if (error) {
+      throw new Error(getFriendlyAuthError(error));
+    }
+
+    return cleanEmail;
+  },
+
+  async completePasswordReset(newPassword: string) {
+    const cleanPassword = normalizePassword(newPassword);
+
+    if (!cleanPassword) {
+      throw new Error('Введи новий пароль.');
+    }
+
+    if (cleanPassword.length < 6) {
+      throw new Error('Пароль має містити мінімум 6 символів.');
+    }
+
+    const { data, error } = await withTimeout(
+      supabase.auth.updateUser({
+        password: cleanPassword,
+      }),
+      PASSWORD_CHANGE_TIMEOUT_MS,
+      'Збереження пароля триває занадто довго. Перевір інтернет і спробуй ще раз.'
+    );
+
+    if (error) {
+      throw new Error(getFriendlyAuthError(error));
+    }
+
+    if (!data.user) {
+      throw new Error('Пароль змінено, але не вдалося оновити дані користувача. Перезайди в акаунт.');
+    }
+
+    return data.user;
+  },
+
   async verifyCurrentPassword(password: string): Promise<boolean> {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user || !user.email) return false;
+    const currentEmail = await this.getCurrentEmail();
+
+    if (!currentEmail) return false;
 
     const { error } = await supabase.auth.signInWithPassword({
-      email: user.email,
-      password: password,
+      email: currentEmail,
+      password,
     });
 
     return !error;
@@ -257,134 +610,137 @@ export const appService = {
 
   async updatePassword(currentPassword: string, newPassword: string) {
     const isPasswordValid = await this.verifyCurrentPassword(currentPassword);
+
     if (!isPasswordValid) {
       throw new Error('Неправильний поточний пароль');
     }
 
-    const { error } = await supabase.auth.updateUser({
-      password: newPassword
-    });
-
-    if (error) throw error;
+    return this.completePasswordReset(newPassword);
   },
 
   async updateEmail(currentPassword: string, newEmail: string) {
     const isPasswordValid = await this.verifyCurrentPassword(currentPassword);
+
     if (!isPasswordValid) {
       throw new Error('Неправильний пароль');
     }
 
-    const { error } = await supabase.auth.updateUser({
-      email: newEmail
-    });
-
-    if (error) throw error;
-
+    return this.sendEmailChangeConfirmation(newEmail);
   },
 
   async deleteAccount() {
     const { error } = await supabase.rpc('delete_user_account');
 
-    if (error) {
-      throw error;
-    }
+    if (error) throw error;
 
     await this.signOut();
   },
 
   onAuthStateChange(callback: (userId: string) => void, onLogout: () => void) {
-    const { data: listener } = supabase.auth.onAuthStateChange(
-        async (event, session) => {
+  const { data: listener } = supabase.auth.onAuthStateChange(
+    (event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        return;
+      }
 
-          if (event === 'USER_UPDATED') {
-            if (session?.user?.email) {
-              await supabase
-                  .from('profiles')
-                  .update({ email: session.user.email })
-                  .eq('id', session.user.id);
-            }
-          }
+      if (event === 'USER_UPDATED' && session?.user?.email) {
+        window.setTimeout(() => {
+          supabase
+            .from('profiles')
+            .update({ email: session.user.email })
+            .eq('id', session.user.id)
+            .then(({ error }) => {
+              if (error) {
+                console.error('Помилка оновлення email у profiles:', error);
+              }
+            });
+        }, 0);
+      }
 
-          if (session?.user) {
-            supabase.realtime.setAuth(session.access_token);
-            callback(session.user.id);
-          } else {
-            onLogout();
-          }
-        }
-    );
+      if (session?.user) {
+        supabase.realtime.setAuth(session.access_token);
+        callback(session.user.id);
+      } else {
+        onLogout();
+      }
+    }
+  );
 
-    return listener.subscription;
-  },
+  return listener.subscription;
+},
 
   subscribeToMessages(callback: () => void) {
-    console.log('📡 [Realtime] Підключення каналу...');
-
     const channel = supabase
-        .channel('messages_insert_channel')
-        // @ts-ignore
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, (payload) => {
-          console.log('🔥 [Realtime] Нове повідомлення отримано:', payload);
+      .channel('messages_insert_channel')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'messages',
+        },
+        () => {
           callback();
-        })
-        .subscribe((status) => {
-          console.log('🔄 [Realtime] Статус:', status);
-        });
+        }
+      )
+      .subscribe();
 
     return () => {
-      // @ts-ignore
       supabase.removeChannel(channel);
     };
   },
 
-  subscribeToPresence(currentUserId: string, onUpdate: (onlineUserIds: string[]) => void) {
-    console.log('📡 [Presence] Підключення до трекінгу онлайну...');
-
+  subscribeToPresence(
+    currentUserId: string,
+    onUpdate: (onlineUserIds: string[]) => void
+  ) {
     const channel = supabase.channel('global_online_users', {
-      config: { presence: { key: currentUserId } },
+      config: {
+        presence: {
+          key: currentUserId,
+        },
+      },
     });
 
     channel
-        .on('presence', { event: 'sync' }, () => {
-          // Отримуємо поточний стан (хто в онлайні)
-          const newState = channel.presenceState();
-          // Витягуємо лише ключі (це і є ID користувачів)
-          const onlineIds = Object.keys(newState);
-          onUpdate(onlineIds);
-        })
-        .subscribe(async (status) => {
-          if (status === 'SUBSCRIBED') {
-            // Як тільки підключились, кажемо: "Я тут!"
-            await channel.track({ is_online: true });
-          }
-        });
+      .on('presence', { event: 'sync' }, () => {
+        const newState = channel.presenceState();
+        const onlineIds = Object.keys(newState);
+        onUpdate(onlineIds);
+      })
+      .subscribe(async status => {
+        if (status === 'SUBSCRIBED') {
+          await channel.track({ is_online: true });
+        }
+      });
 
     return () => {
-      // @ts-ignore
       supabase.removeChannel(channel);
     };
   },
 
   async markMessagesAsRead(chatId: string, currentUserId: string) {
     const { error } = await supabase
-        .from('messages')
-        .update({ is_read: true })
-        .eq('chat_id', chatId)
-        .neq('sender_id', currentUserId)
-        .eq('is_read', false);
+      .from('messages')
+      .update({ is_read: true })
+      .eq('chat_id', chatId)
+      .neq('sender_id', currentUserId)
+      .eq('is_read', false);
 
-    if (error) console.error('Помилка оновлення статусу:', error);
+    if (error) {
+      console.error('Помилка оновлення статусу повідомлень:', error);
+    }
   },
 
   async deleteMessage(messageId: string) {
     const { error } = await supabase
-        .from('messages')
-        .delete()
-        .eq('id', messageId);
+      .from('messages')
+      .delete()
+      .eq('id', messageId);
 
     if (error) {
       console.error('Помилка видалення повідомлення:', error);
+      throw error;
     }
   },
-
 };

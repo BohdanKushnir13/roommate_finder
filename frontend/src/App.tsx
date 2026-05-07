@@ -1,8 +1,24 @@
 /* App.tsx */
-import React, { useState, useEffect } from 'react';
+
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import {
+  RefreshCw,
+  Sparkles,
+  Users,
+  ShieldCheck,
+  HeartHandshake,
+  Globe,
+  SunMedium,
+  MoonStar,
+  LogOut,
+  ChevronRight,
+  Info,
+} from 'lucide-react';
+
 import Landing from './pages/Landing';
 import Login from './pages/Login';
+import ResetPassword from './pages/ResetPassword';
 import Preferences from './pages/Preferences';
 import { SwipeCard } from './components/SwipeCard';
 import SwipeButtons from './components/SwipeButtons';
@@ -19,6 +35,7 @@ import PublicProfileView from './components/PublicProfileView';
 import { housingService, HousingDetails } from './backend/housingService';
 import MatchHistoryView from './components/MatchHistoryView';
 import { supabase } from './lib/supabaseClient';
+import { calculateCompatibility, CompatibilityDetails } from './backend/matchService';
 import './App.css';
 
 type View =
@@ -29,7 +46,8 @@ type View =
   | 'about'
   | 'my-profile'
   | 'settings'
-  | 'security';
+  | 'security'
+  | 'reset-password';
 
 type AppTab = 'swipe' | 'chats' | 'search' | 'matches' | 'map';
 
@@ -40,7 +58,27 @@ const DEFAULT_PROFILE: MyProfileData = {
   avatarUrl: '/img/Bohdan.png',
 };
 
+const PENDING_EMAIL_VERIFICATION_KEY = 'pending_email_verification';
+const PENDING_GOOGLE_VERIFICATION_KEY = 'pending_google_email_verification';
+
+const isResetPasswordPath = () => {
+  return window.location.pathname === '/reset-password';
+};
+
+const hasPendingEmailVerification = () => {
+  return (
+    localStorage.getItem(PENDING_EMAIL_VERIFICATION_KEY) === 'true' ||
+    localStorage.getItem(PENDING_GOOGLE_VERIFICATION_KEY) === 'true'
+  );
+};
+
 const getSavedView = (): View => {
+  if (isResetPasswordPath()) {
+    return 'reset-password';
+  }
+
+  if (hasPendingEmailVerification()) return 'login';
+
   const saved = localStorage.getItem('roommate_view') as View | null;
 
   if (
@@ -51,8 +89,13 @@ const getSavedView = (): View => {
     saved === 'about' ||
     saved === 'my-profile' ||
     saved === 'settings' ||
-    saved === 'security'
+    saved === 'security' ||
+    saved === 'reset-password'
   ) {
+    if (saved === 'reset-password' && !isResetPasswordPath()) {
+      return 'login';
+    }
+
     return saved;
   }
 
@@ -73,6 +116,118 @@ const getSavedTab = (): AppTab => {
   }
 
   return 'swipe';
+};
+
+const getMatchLevelText = (score: number) => {
+  if (score >= 85) return 'Дуже сильний match';
+  if (score >= 70) return 'Хороший match';
+  if (score >= 50) return 'Середній match';
+
+  return 'Потребує уважнішої перевірки';
+};
+
+const getDefaultMatchDetails = (user: UserProfile): CompatibilityDetails => {
+  const baseScore = user.compatibilityScore ?? 0;
+  const lifestyleAverage = Math.round(
+    ((user.compatibility?.schedule ?? 50) +
+      (user.compatibility?.cleanliness ?? 50) +
+      (user.compatibility?.noise ?? 50) +
+      (user.compatibility?.social ?? 50)) /
+      4
+  );
+
+  const districtScore = user.districts.length > 0 ? Math.max(60, baseScore) : 35;
+  const budgetScore = user.budget?.min && user.budget?.max ? Math.max(55, baseScore) : 45;
+  const lifestyleScore = lifestyleAverage;
+  const dealbreakerScore = user.dealbreakers.length > 0 ? 75 : 100;
+  const petScore = user.hasPet ? 75 : 100;
+
+  return {
+    totalScore: baseScore,
+    districtScore,
+    budgetScore,
+    lifestyleScore,
+    dealbreakerScore,
+    petScore,
+    reasons: [
+      user.districts.length > 0
+        ? `Користувач шукає житло в районах: ${user.districts.slice(0, 2).join(', ')}.`
+        : 'Райони ще не вказані.',
+      user.budget?.min && user.budget?.max
+        ? `Бюджет користувача: ${user.budget.min.toLocaleString()}–${user.budget.max.toLocaleString()} грн.`
+        : 'Бюджет ще не вказаний.',
+      `Lifestyle-параметри заповнені на середньому рівні ${lifestyleAverage}%.`,
+      user.dealbreakers.length > 0
+        ? `Red flags користувача: ${user.dealbreakers.slice(0, 2).join(', ')}.`
+        : 'Критичних red flags не вказано.',
+    ],
+    warnings: user.hasPet
+      ? ['Користувач має тварину — це краще додатково обговорити перед поселенням.']
+      : [],
+    breakdown: [
+      {
+        key: 'district',
+        label: 'Райони',
+        score: districtScore,
+        weight: 0.25,
+        description: user.districts.length > 0
+          ? `Вказані райони: ${user.districts.join(', ')}.`
+          : 'Райони не вказані.',
+      },
+      {
+        key: 'budget',
+        label: 'Бюджет',
+        score: budgetScore,
+        weight: 0.25,
+        description: user.budget?.min && user.budget?.max
+          ? `Діапазон бюджету: ${user.budget.min.toLocaleString()}–${user.budget.max.toLocaleString()} грн.`
+          : 'Бюджет не вказаний.',
+      },
+      {
+        key: 'lifestyle',
+        label: 'Стиль життя',
+        score: lifestyleScore,
+        weight: 0.25,
+        description: 'Оцінка за режимом дня, охайністю, шумністю та соціальністю.',
+      },
+      {
+        key: 'dealbreakers',
+        label: 'Red flags',
+        score: dealbreakerScore,
+        weight: 0.15,
+        description: user.dealbreakers.length > 0
+          ? `Вказані red flags: ${user.dealbreakers.join(', ')}.`
+          : 'Критичних red flags не вказано.',
+      },
+      {
+        key: 'pets',
+        label: 'Тварини',
+        score: petScore,
+        weight: 0.10,
+        description: user.hasPet
+          ? 'Користувач має тварину.'
+          : 'Користувач не вказав наявність тварини.',
+      },
+    ],
+  };
+};
+
+const getMatchDetails = (
+  myProfile: UserProfile | null,
+  otherProfile: UserProfile | null
+) => {
+  if (!otherProfile) return null;
+
+  if (!myProfile) {
+    return getDefaultMatchDetails(otherProfile);
+  }
+
+  try {
+    return calculateCompatibility(myProfile, otherProfile);
+  } catch (error) {
+    console.error('Compatibility calculation error:', error);
+    return getDefaultMatchDetails(otherProfile);
+  }
 };
 
 function App() {
@@ -101,11 +256,9 @@ function App() {
   });
 
   const [isEditingBase, setIsEditingBase] = useState(false);
-
   const [myProfileData, setMyProfileData] = useState<MyProfileData>(DEFAULT_PROFILE);
-
+  const [myUserProfile, setMyUserProfile] = useState<UserProfile | null>(null);
   const [onlineUsers, setOnlineUsers] = useState<string[]>([]);
-
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   const changeLanguage = (lang: 'en' | 'ua') => {
@@ -114,6 +267,11 @@ function App() {
   };
 
   useEffect(() => {
+    if (view === 'reset-password') {
+      localStorage.setItem('roommate_view', 'reset-password');
+      return;
+    }
+
     localStorage.setItem('roommate_view', view);
   }, [view]);
 
@@ -126,13 +284,32 @@ function App() {
     document.body.classList.toggle('light', isLight);
   }, [isLight]);
 
-  const resetAppState = () => {
+  useEffect(() => {
+    const handlePopState = () => {
+      if (isResetPasswordPath()) {
+        setView('reset-password');
+        return;
+      }
+
+      if (view === 'reset-password') {
+        setView(isLoggedIn ? 'app' : 'login');
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [view, isLoggedIn]);
+
+  const resetAppState = (options?: { keepLoginView?: boolean }) => {
     localStorage.removeItem('roommate_view');
     localStorage.removeItem('roommate_tab');
 
     setIsLoggedIn(false);
     setCurrentAuthUserId(null);
-    setView('landing');
+    setCurrentUserId(null);
     setTab('swipe');
     setUsers([]);
     setAllUsers([]);
@@ -141,18 +318,60 @@ function App() {
     setChatIdsByUser({});
     setPendingLikesCount(0);
     setMyProfileData(DEFAULT_PROFILE);
+    setMyUserProfile(null);
     setIsEditingBase(false);
     setSelectedUserForProfile(null);
     setSelectedUserHousing(null);
+    setShowMatchHistory(false);
+    setIsTransitioning(false);
+
+    setView(options?.keepLoginView ? 'login' : 'landing');
+  };
+
+  const blockAppUntilOtp = () => {
+    setIsLoggedIn(false);
+    setCurrentAuthUserId(null);
+    setCurrentUserId(null);
+    setUsers([]);
+    setAllUsers([]);
+    setChats([]);
+    setMatches([]);
+    setChatIdsByUser({});
+    setPendingLikesCount(0);
+    setMyProfileData(DEFAULT_PROFILE);
+    setMyUserProfile(null);
+    setSelectedUserForProfile(null);
+    setSelectedUserHousing(null);
+    setShowMatchHistory(false);
+    setView('login');
+    setTab('swipe');
+    setIsTransitioning(false);
   };
 
   const loadAppData = async (options?: { afterLogin?: boolean }) => {
     try {
+      if (isResetPasswordPath() || view === 'reset-password') {
+        setAuthChecking(false);
+        setView('reset-password');
+        return;
+      }
+
+      if (hasPendingEmailVerification()) {
+        blockAppUntilOtp();
+        return;
+      }
+
       const data = await appService.loadAppData();
+
+      if (hasPendingEmailVerification()) {
+        blockAppUntilOtp();
+        return;
+      }
 
       setIsLoggedIn(data.isLoggedIn);
       setCurrentAuthUserId(data.currentAuthUserId);
       setMyProfileData(data.myProfileData);
+      setMyUserProfile((data as any).myUserProfile ?? (data as any).myProfile ?? null);
       setUsers(data.users);
       setAllUsers(data.allUsers);
       setChats(data.chats);
@@ -169,7 +388,7 @@ function App() {
           const savedView = getSavedView();
           const savedTab = getSavedTab();
 
-          if (savedView === 'landing' || savedView === 'login') {
+          if (savedView === 'landing' || savedView === 'login' || savedView === 'reset-password') {
             setView('app');
           } else {
             setView(savedView);
@@ -188,12 +407,35 @@ function App() {
     }
   };
 
+  const refreshAppDataWithoutRedirect = async () => {
+    const currentView = view;
+    const currentTab = tab;
+
+    await loadAppData();
+
+    setView(currentView);
+    setTab(currentTab);
+  };
+
   useEffect(() => {
     let unsubscribeMessages: (() => void) | undefined;
     let unsubscribePresence: (() => void) | undefined;
 
     const subscription = appService.onAuthStateChange(
       (userId) => {
+        if (isResetPasswordPath() || view === 'reset-password') {
+          setCurrentUserId(userId);
+          setAuthChecking(false);
+          setView('reset-password');
+          return;
+        }
+
+        if (hasPendingEmailVerification()) {
+          blockAppUntilOtp();
+          setAuthChecking(false);
+          return;
+        }
+
         setCurrentUserId(userId);
         loadAppData();
 
@@ -210,14 +452,28 @@ function App() {
         );
       },
       () => {
-        setCurrentUserId(null);
-        resetAppState();
+        if (isResetPasswordPath() || view === 'reset-password') {
+          setAuthChecking(false);
+          setView('reset-password');
+          return;
+        }
+
+        const pendingVerification = hasPendingEmailVerification();
+
+        if (pendingVerification) {
+          resetAppState({ keepLoginView: true });
+        } else {
+          resetAppState();
+        }
+
         setAuthChecking(false);
+        setIsTransitioning(false);
 
         if (unsubscribeMessages) {
           unsubscribeMessages();
           unsubscribeMessages = undefined;
         }
+
         if (unsubscribePresence) {
           unsubscribePresence();
           unsubscribePresence = undefined;
@@ -229,12 +485,18 @@ function App() {
 
     return () => {
       subscription.unsubscribe();
+
       if (unsubscribeMessages) unsubscribeMessages();
       if (unsubscribePresence) unsubscribePresence();
     };
-  }, []);
+  }, [view]);
 
   const goHome = () => {
+    if (hasPendingEmailVerification()) {
+      setView('login');
+      return;
+    }
+
     if (isLoggedIn) {
       setView('app');
       setTab('swipe');
@@ -246,10 +508,32 @@ function App() {
   const handleLogout = async () => {
     try {
       await appService.signOut();
+      localStorage.removeItem(PENDING_EMAIL_VERIFICATION_KEY);
+      localStorage.removeItem(PENDING_GOOGLE_VERIFICATION_KEY);
       resetAppState();
     } catch (error) {
       console.error('Logout error:', error);
     }
+  };
+
+  const handleResetPasswordDone = async () => {
+    try {
+      await appService.signOut();
+    } catch (error) {
+      console.error('Reset password sign out error:', error);
+    }
+
+    localStorage.removeItem('roommate_view');
+    localStorage.removeItem(PENDING_EMAIL_VERIFICATION_KEY);
+    localStorage.removeItem(PENDING_GOOGLE_VERIFICATION_KEY);
+
+    window.history.replaceState({}, '', '/');
+
+    setIsLoggedIn(false);
+    setCurrentAuthUserId(null);
+    setCurrentUserId(null);
+    setView('login');
+    setTab('swipe');
   };
 
   const handleSwipe = async (dir?: 'left' | 'right') => {
@@ -312,6 +596,7 @@ function App() {
 
   const handleOpenPublicProfile = async (user: UserProfile) => {
     setSelectedUserForProfile(user);
+
     try {
       const housing = await housingService.getHousingDetailsIfMatched(user.id);
       setSelectedUserHousing(housing);
@@ -322,31 +607,61 @@ function App() {
   };
 
   const currentUser = users[0];
+  const currentMatchDetails = getMatchDetails(myUserProfile, currentUser ?? null);
 
   const unreadChatsCount = chats.filter(chat =>
     chat.messages.some(msg => !msg.isRead && msg.senderId !== 'me')
   ).length;
 
   if (authChecking) {
-    return (
-      <div className="app-container">
-        <main className="main-content">
-          <div className="glass-card">Loading RoomMate...</div>
-        </main>
-      </div>
-    );
-  }
-
   return (
     <div className="app-container">
-      <header className="navbar">
-        <div className="logo" onClick={goHome}>
-          🏠 <span>RoomMate</span>
-        </div>
+      <main className="app-loading-page">
+        <div className="app-loading-card">
+          <div className="app-loading-logo">
+            <div className="app-loading-orbit" />
+            <div className="app-loading-core" />
+          </div>
 
-        <nav>
+          <div className="app-loading-spinner" />
+
+          <h1>RoomMate</h1>
+
+          <p>Завантажуємо ваш профіль та рекомендації...</p>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+ return (
+  <div className="app-container">
+    {view !== 'reset-password' && (
+      <header className="topbar">
+        <button
+          type="button"
+          className="topbar-brand-btn"
+          onClick={goHome}
+          aria-label="Go to home"
+        >
+          <div className="topbar-logo-wrap">
+            <div className="topbar-logo-glow" />
+
+            <div className="topbar-logo-core">
+              <div className="topbar-logo-dot" />
+            </div>
+          </div>
+
+          <div className="topbar-brand">
+            <h1>RoomMate Finder</h1>
+            <span>Smart roommate matching</span>
+          </div>
+        </button>
+
+        <nav className="topbar-nav">
           <button
-            className={`nav-link ${
+            type="button"
+            className={`topbar-link ${
               view === 'landing' || (view === 'app' && tab === 'swipe')
                 ? 'active'
                 : ''
@@ -358,40 +673,58 @@ function App() {
 
           {!isLoggedIn ? (
             <button
-              className={`login-btn-small ${view === 'login' ? 'active' : ''}`}
+              type="button"
+              className={`topbar-sign-btn ${view === 'login' ? 'active' : ''}`}
               onClick={() => setView('login')}
             >
               {t('auth.signIn')}
             </button>
           ) : (
-            <div className="user-nav-group">
+            <>
               <button
-                className={`nav-link ${view === 'settings' ? 'active' : ''}`}
+                type="button"
+                className={`topbar-link ${view === 'settings' ? 'active' : ''}`}
                 onClick={() => setView('settings')}
               >
                 {t('nav.settings')}
               </button>
 
               <button
-                className={`nav-link ${view === 'my-profile' ? 'active' : ''}`}
+                type="button"
+                className={`topbar-link ${view === 'my-profile' ? 'active' : ''}`}
                 onClick={() => setView('my-profile')}
               >
                 {t('nav.profile')}
               </button>
 
-              <span className="user-badge">{myProfileData.name}</span>
-            </div>
+              <div className="topbar-user">
+                <div className="topbar-user-avatar">
+                  {(myProfileData.name || 'U').trim().charAt(0).toUpperCase()}
+                </div>
+
+                <div className="topbar-user-info">
+                  <strong>{myProfileData.name}</strong>
+                  <span>Active account</span>
+                </div>
+              </div>
+            </>
           )}
         </nav>
       </header>
+    )}
 
-      <div className="app-body">
-        {isTransitioning && (
-          <div className="login-transition-overlay">
-            <div className="login-transition-spinner">🏠</div>
+    <div className="app-body">
+      {isTransitioning && (
+        <div className="login-transition-overlay">
+          <div className="login-transition-spinner">
+            <div className="login-transition-orbit" />
+            <div className="login-transition-core" />
           </div>
-        )}
-        {isLoggedIn && (
+        </div>
+      )}
+
+
+        {isLoggedIn && view !== 'reset-password' && (
           <Sidebar
             active={tab}
             onChange={(newTab) => {
@@ -403,53 +736,76 @@ function App() {
           />
         )}
 
-        <main className={`main-content ${isLoggedIn ? 'with-sidebar' : ''}`}>
-
-          {/* ВІКНО ПУБЛІЧНОГО ПРОФІЛЮ */}
-          {selectedUserForProfile && (
-              <div style={{ position: 'absolute', inset: 0, zIndex: 100, overflowY: 'auto', backgroundColor: 'var(--bg-color)' }}>
-                <PublicProfileView
-                    user={selectedUserForProfile}
-                    housingDetails={selectedUserHousing}
-                    onClose={() => setSelectedUserForProfile(null)}
-
-                    // Передаємо функцію onLike ТІЛЬКИ якщо між вами ще немає відкритого чату (метчу)
-                    onLike={chatIdsByUser[selectedUserForProfile.id] ? undefined : async () => {
-                      if (currentAuthUserId) {
-                        await appService.likeUser(currentAuthUserId, selectedUserForProfile.id);
-                        await loadAppData(); // Оновлюємо дані (щоб з'явився чат, якщо лайк взаємний)
-                        setSelectedUserForProfile(null); // Закриваємо вікно після лайку
-                      }
-                    }}
-                />
-              </div>
+        <main className={`main-content ${isLoggedIn && view !== 'reset-password' ? 'with-sidebar' : ''}`}>
+          {view === 'reset-password' && (
+            <ResetPassword onDone={handleResetPasswordDone} />
           )}
 
-          {/* ВІКНО ІСТОРІЇ МЕТЧІВ */}
-          {showMatchHistory && (
-              <div style={{ position: 'absolute', inset: 0, zIndex: 100, overflowY: 'auto', backgroundColor: isLight ? '#f8f9fa' : '#0f172a' }}>
-                <MatchHistoryView
-                    matchedUserIds={matches}
-                    allUsers={allUsers}
-                    onClose={() => setShowMatchHistory(false)}
-                    onOpenChat={(userId) => {
-                      setShowMatchHistory(false);
-                      setView('app');
-                      setTab('chats');
-                      // Опціонально: тут можна було б одразу робити цей чат активним, але перехід на вкладку вже працює
-                    }}
-                    onUnmatch={async (userId) => {
-                      try {
-                        // Викликаємо нашу SQL функцію
-                        await supabase.rpc('cancel_match', { target_user_id: userId });
-                        // Оновлюємо дані, щоб зник чат і метч
-                        await loadAppData();
-                      } catch (error) {
-                        console.error('Помилка при видаленні метчу:', error);
+          {selectedUserForProfile && view !== 'reset-password' && (
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                zIndex: 100,
+                overflowY: 'auto',
+                backgroundColor: 'var(--bg-base)',
+              }}
+            >
+              <PublicProfileView
+                user={selectedUserForProfile}
+                housingDetails={selectedUserHousing}
+                onClose={() => setSelectedUserForProfile(null)}
+                onLike={
+                  chatIdsByUser[selectedUserForProfile.id]
+                    ? undefined
+                    : async () => {
+                        if (currentAuthUserId) {
+                          await appService.likeUser(
+                            currentAuthUserId,
+                            selectedUserForProfile.id
+                          );
+                          await loadAppData();
+                          setSelectedUserForProfile(null);
+                        }
                       }
-                    }}
-                />
-              </div>
+                }
+              />
+            </div>
+          )}
+
+          {showMatchHistory && view !== 'reset-password' && (
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                zIndex: 100,
+                overflowY: 'auto',
+                backgroundColor: isLight ? '#f8f9fa' : '#0f172a',
+              }}
+            >
+              <MatchHistoryView
+                matchedUserIds={matches}
+                allUsers={allUsers}
+                onClose={() => setShowMatchHistory(false)}
+                onOpenChat={(userId) => {
+                  setShowMatchHistory(false);
+                  setView('app');
+                  setTab('chats');
+                  handleOpenChatWith(userId);
+                }}
+                onUnmatch={async (userId) => {
+                  try {
+                    await supabase.rpc('cancel_match', {
+                      target_user_id: userId,
+                    });
+
+                    await loadAppData();
+                  } catch (error) {
+                    console.error('Помилка при видаленні метчу:', error);
+                  }
+                }}
+              />
+            </div>
           )}
 
           {view === 'about' && <About onBack={() => setView('settings')} />}
@@ -466,6 +822,8 @@ function App() {
             <Login
               onLoginStart={() => setIsTransitioning(true)}
               onLogin={() => {
+                localStorage.removeItem(PENDING_EMAIL_VERIFICATION_KEY);
+                localStorage.removeItem(PENDING_GOOGLE_VERIFICATION_KEY);
                 setIsLoggedIn(true);
                 loadAppData({ afterLogin: true });
               }}
@@ -474,9 +832,9 @@ function App() {
 
           {view === 'preferences' && (
             <Preferences
+              allUsers={allUsers}
               onSave={() => {
-                loadAppData();
-                setView('app');
+                refreshAppDataWithoutRedirect();
               }}
             />
           )}
@@ -485,9 +843,9 @@ function App() {
             <div className="my-profile-layout reverse-layout">
               <div className="profile-preferences-area expanded">
                 <Preferences
+                  allUsers={allUsers}
                   onSave={() => {
-                    loadAppData();
-                    setView('app');
+                    refreshAppDataWithoutRedirect();
                   }}
                 />
               </div>
@@ -506,16 +864,19 @@ function App() {
                   </div>
 
                   <div>
-                    <span className="settings-pro-kicker">{t('settings.kicker')}</span>
+                    <span className="settings-pro-kicker">
+                      {t('settings.kicker')}
+                    </span>
+
                     <h1>{t('settings.title')}</h1>
-                    <p>
-                      {t('settings.heroSub')}
-                    </p>
+
+                    <p>{t('settings.heroSub')}</p>
                   </div>
                 </div>
 
                 <div className="settings-pro-status">
                   <span className="settings-pro-status-dot" />
+
                   <div>
                     <strong>{t('settings.activeProfile')}</strong>
                     <small>{myProfileData.name}</small>
@@ -529,12 +890,18 @@ function App() {
                   className="settings-pro-card settings-pro-card-wide"
                   onClick={() => setView('about')}
                 >
-                  <div className="settings-pro-icon blue">👥</div>
+                  <div className="settings-pro-icon blue">
+                    <Info size={26} />
+                  </div>
+
                   <div>
                     <h3>{t('settings.about')}</h3>
                     <p>{t('settings.aboutSub')}</p>
                   </div>
-                  <span className="settings-pro-arrow">→</span>
+
+                  <span className="settings-pro-arrow">
+                    <ChevronRight size={22} />
+                  </span>
                 </button>
 
                 <button
@@ -542,25 +909,44 @@ function App() {
                   className="settings-pro-card"
                   onClick={() => setView('security')}
                 >
-                  <div className="settings-pro-icon red">🔐</div>
+                  <div className="settings-pro-icon red">
+                    <ShieldCheck size={26} />
+                  </div>
+
                   <div>
                     <h3>{t('settings.security')}</h3>
                     <p>{t('settings.securitySub')}</p>
                   </div>
-                  <span className="settings-pro-arrow">→</span>
+
+                  <span className="settings-pro-arrow">
+                    <ChevronRight size={22} />
+                  </span>
                 </button>
 
-                <button type="button" className="settings-pro-card" onClick={() => setShowMatchHistory(true)}>
-                  <div className="settings-pro-icon pink">💘</div>
+                <button
+                  type="button"
+                  className="settings-pro-card"
+                  onClick={() => setShowMatchHistory(true)}
+                >
+                  <div className="settings-pro-icon pink">
+                    <HeartHandshake size={26} />
+                  </div>
+
                   <div>
                     <h3>{t('settings.matchHistory')}</h3>
                     <p>{t('settings.matchHistorySub')}</p>
                   </div>
-                  <span className="settings-pro-arrow">→</span>
+
+                  <span className="settings-pro-arrow">
+                    <ChevronRight size={22} />
+                  </span>
                 </button>
 
                 <div className="settings-pro-card settings-pro-control-card">
-                  <div className="settings-pro-icon violet">🌐</div>
+                  <div className="settings-pro-icon violet">
+                    <Globe size={26} />
+                  </div>
+
                   <div className="settings-pro-control-content">
                     <h3>{t('settings.language')}</h3>
                     <p>{t('settings.languageSub')}</p>
@@ -591,16 +977,21 @@ function App() {
 
                 <div className="settings-pro-card settings-pro-control-card">
                   <div className="settings-pro-icon teal">
-                    {isLight ? '🌙' : '☀️'}
+                    {isLight ? (
+                      <MoonStar size={26} />
+                    ) : (
+                      <SunMedium size={26} />
+                    )}
                   </div>
 
                   <div className="settings-pro-control-content">
                     <h3>
-                      {isLight ? t('settings.themeDark') : t('settings.themeLight')}
+                      {isLight
+                        ? t('settings.themeDark')
+                        : t('settings.themeLight')}
                     </h3>
-                    <p>
-                      {t('settings.themeSub')}
-                    </p>
+
+                    <p>{t('settings.themeSub')}</p>
 
                     <button
                       type="button"
@@ -619,7 +1010,10 @@ function App() {
                   className="settings-pro-card settings-pro-danger"
                   onClick={handleLogout}
                 >
-                  <div className="settings-pro-icon danger">🚪</div>
+                  <div className="settings-pro-icon danger">
+                    <LogOut size={26} />
+                  </div>
+
                   <div>
                     <h3>{t('settings.logout')}</h3>
                     <p>{t('settings.logoutSub')}</p>
@@ -647,6 +1041,7 @@ function App() {
                         <h2 className="profile-panel-name">
                           {currentUser.name}, {currentUser.age}
                         </h2>
+
                         <p className="profile-panel-sub">
                           🎓 Student · Lviv
                         </p>
@@ -655,28 +1050,93 @@ function App() {
 
                     <div className="profile-section">
                       <h3 className="profile-section-title">About</h3>
+
                       <p className="profile-panel-bio">
-                        {currentUser.bio}
+                        {currentUser.bio || 'Користувач ще не додав опис профілю.'}
                       </p>
                     </div>
 
                     <div className="profile-section">
-                      <h3 className="profile-section-title">Districts</h3>
+                      <h3 className="profile-section-title">Райони</h3>
 
                       <div className="profile-tags">
-                        {currentUser.districts.map((district) => (
-                          <span key={district} className="profile-tag">
-                            {district}
-                          </span>
-                        ))}
+                        {currentUser.districts.length > 0 ? (
+                          currentUser.districts.map((district) => (
+                            <span key={district} className="profile-tag">
+                              {district}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="profile-tag">Район не вказано</span>
+                        )}
                       </div>
                     </div>
 
+                    {currentMatchDetails && (
+                      <div className="profile-section match-explain-section">
+                        <div className="match-explain-head">
+                          <div>
+                            <h3 className="profile-section-title">Чому такий match?</h3>
+                            <p className="match-explain-sub">
+                              {getMatchLevelText(currentMatchDetails.totalScore)} з {currentUser.name}.
+                            </p>
+                          </div>
+
+                          <div className="match-mini-score">
+                            <strong>{currentMatchDetails.totalScore}%</strong>
+                            <span>MATCH</span>
+                          </div>
+                        </div>
+
+                        <div className="match-breakdown-list">
+                          {currentMatchDetails.breakdown.map((item) => (
+                            <div key={item.key} className="match-breakdown-item">
+                              <div className="match-breakdown-top">
+                                <span>{item.label}</span>
+                                <strong>{item.score}%</strong>
+                              </div>
+
+                              <div className="match-breakdown-bar">
+                                <div
+                                  className="match-breakdown-fill"
+                                  style={{ width: `${item.score}%` }}
+                                />
+                              </div>
+
+                              <p className="match-breakdown-description">
+                                {item.description}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+
+                        {currentMatchDetails.reasons.length > 0 && (
+                          <div className="match-reason-box match-reason-box-good">
+                            <h4>✅ По чому сходитеся</h4>
+
+                            {currentMatchDetails.reasons.slice(0, 4).map((reason) => (
+                              <p key={reason}>✓ {reason}</p>
+                            ))}
+                          </div>
+                        )}
+
+                        {currentMatchDetails.warnings.length > 0 && (
+                          <div className="match-reason-box match-reason-box-warning">
+                            <h4>⚠️ Що може не підійти</h4>
+
+                            {currentMatchDetails.warnings.slice(0, 3).map((warning) => (
+                              <p key={warning}>⚠ {warning}</p>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                     <button
-                        className="message-btn"
-                        onClick={() => handleOpenPublicProfile(currentUser)}
+                      className="message-btn pro-profile-btn"
+                      onClick={() => handleOpenPublicProfile(currentUser)}
                     >
-                      👤 Переглянути профіль
+                      🔎 Дізнатися детальніше про {currentUser.name}
                     </button>
                   </div>
 
@@ -705,12 +1165,59 @@ function App() {
                   </div>
                 </>
               ) : (
-                <div className="end-screen">
-                  <h3>No more roommates! 😅</h3>
+                <div className="empty-state-container">
+                  <div className="empty-state-card">
+                    <div className="empty-state-icon">
+                      <Users size={52} strokeWidth={2.2} />
+                    </div>
 
-                  <button className="cta-button" onClick={() => loadAppData()}>
-                    Refresh
-                  </button>
+                    <span className="empty-state-kicker">
+                      ROOMMATE DISCOVERY
+                    </span>
+
+                    <h2>No more roommate suggestions right now</h2>
+
+                    <p>
+                      You’ve viewed all currently available roommate profiles.
+                      New recommendations will appear automatically when more
+                      compatible users join or update their profiles.
+                    </p>
+
+                    <div className="empty-state-info-grid">
+                      <div className="empty-state-info-card">
+                        <strong>{matches.length}</strong>
+                        <span>Current Matches</span>
+                      </div>
+
+                      <div className="empty-state-info-card">
+                        <strong>{allUsers.length}</strong>
+                        <span>Total Profiles</span>
+                      </div>
+
+                      <div className="empty-state-info-card">
+                        <strong>{pendingLikesCount}</strong>
+                        <span>Pending Likes</span>
+                      </div>
+                    </div>
+
+                    <div className="empty-state-actions">
+                      <button
+                        className="empty-state-button primary"
+                        onClick={() => window.location.reload()}
+                      >
+                        <RefreshCw size={18} />
+                        <span>Refresh Recommendations</span>
+                      </button>
+
+                      <button
+                        className="empty-state-button secondary"
+                        onClick={() => setView('my-profile')}
+                      >
+                        <Sparkles size={18} />
+                        <span>Improve My Profile</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
@@ -741,29 +1248,30 @@ function App() {
           )}
 
           {view === 'app' && tab === 'matches' && (
-              <MatchesView
-                  currentUserId={currentAuthUserId!}
-                  allUsers={allUsers}
-                  onOpenProfile={handleOpenPublicProfile}
+            <MatchesView
+              currentUserId={currentAuthUserId!}
+              allUsers={allUsers}
+              onOpenProfile={handleOpenPublicProfile}
+              onAccept={async (userId) => {
+                if (currentAuthUserId) {
+                  await appService.likeUser(currentAuthUserId, userId);
+                  await loadAppData();
+                }
+              }}
+              onReject={async (userId) => {
+                if (currentAuthUserId) {
+                  await supabase
+                    .from('likes')
+                    .delete()
+                    .match({
+                      liker_id: userId,
+                      liked_id: currentAuthUserId,
+                    });
 
-                  onAccept={async (userId) => {
-                    if (currentAuthUserId) {
-                      await appService.likeUser(currentAuthUserId, userId); // Це створить взаємний метч і чат
-                      await loadAppData();
-                    }
-                  }}
-
-                  onReject={async (userId) => {
-                    if (currentAuthUserId) {
-                      // Видаляємо лайк цієї людини, щоб вона зникла зі списку
-                      await supabase
-                          .from('likes')
-                          .delete()
-                          .match({ liker_id: userId, liked_id: currentAuthUserId });
-                      await loadAppData();
-                    }
-                  }}
-              />
+                  await loadAppData();
+                }
+              }}
+            />
           )}
 
           {view === 'app' && tab === 'search' && (
@@ -775,7 +1283,13 @@ function App() {
 
               <div className="search-results">
                 {allUsers.map((user) => (
-                    <div key={user.id} className="search-result-item" onClick={() => handleOpenPublicProfile(user)} style={{ cursor: 'pointer' }}>                    <img
+                  <div
+                    key={user.id}
+                    className="search-result-item"
+                    onClick={() => handleOpenPublicProfile(user)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <img
                       src={user.avatarUrl}
                       alt={user.name}
                       className="search-avatar"
@@ -787,13 +1301,16 @@ function App() {
                       </div>
 
                       <div className="search-district">
-                        {user.districts[0]}
+                        {user.districts[0] || 'Район не вказано'}
                       </div>
                     </div>
 
                     <button
                       className="search-msg-btn"
-                      onClick={() => setTab('chats')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setTab('chats');
+                      }}
                     >
                       💬
                     </button>
@@ -814,7 +1331,7 @@ function App() {
         </main>
       </div>
 
-      {isLoggedIn && (
+      {isLoggedIn && view !== 'reset-password' && (
         <MobileNav
           active={tab}
           view={view}

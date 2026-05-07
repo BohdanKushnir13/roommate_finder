@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChatThread, UserProfile } from '../data/types';
 import './ChatView.css';
 
@@ -14,12 +14,22 @@ interface Props {
   onOpenProfile: (user: UserProfile) => void;
 }
 
-const MY_BUDGET = {
-  min: 8000,
-  max: 15000,
+const normalizeText = (value: string) => {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/ї/g, 'і')
+    .replace(/ё/g, 'е');
 };
 
-const MY_DEALBREAKERS = ['Smoking', 'Pet Allergy'];
+const hasKeyword = (values: string[], keywords: string[]) => {
+  const normalizedValues = values.map(normalizeText);
+  const normalizedKeywords = keywords.map(normalizeText);
+
+  return normalizedValues.some(value =>
+    normalizedKeywords.some(keyword => value.includes(keyword))
+  );
+};
 
 const getCompatibilityLevel = (score?: number) => {
   const value = score ?? 0;
@@ -31,73 +41,101 @@ const getCompatibilityLevel = (score?: number) => {
   return 'Потрібно більше перевірити';
 };
 
-const getBudgetMatchText = (user: UserProfile) => {
-  const overlapStart = Math.max(MY_BUDGET.min, user.budget.min);
-  const overlapEnd = Math.min(MY_BUDGET.max, user.budget.max);
+const getBudgetText = (user: UserProfile) => {
+  const min = user.budget?.min ?? 0;
+  const max = user.budget?.max ?? 0;
 
-  if (overlapStart <= overlapEnd) {
-    return `Бюджет перетинається: ${overlapStart.toLocaleString()}–${overlapEnd.toLocaleString()} грн`;
+  if (!min || !max) {
+    return 'Бюджет не вказано';
   }
 
-  return 'Бюджет не повністю збігається';
+  return `Бюджет: ${min.toLocaleString()}–${max.toLocaleString()} грн`;
 };
 
 const getMatchedQualities = (user: UserProfile) => {
   const qualities: string[] = [];
 
-  if (user.districts.length > 0) {
-    qualities.push(`Район: ${user.districts.slice(0, 2).join(', ')}`);
+  if (user.compatibilityScore !== undefined) {
+    qualities.push(`Загальна сумісність: ${user.compatibilityScore}%`);
   }
 
-  qualities.push(getBudgetMatchText(user));
+  if (user.districts.length > 0) {
+    qualities.push(`Райони: ${user.districts.slice(0, 2).join(', ')}`);
+  }
+
+  qualities.push(getBudgetText(user));
 
   if (user.hasPet) {
-    qualities.push('Готовий/готова жити з тваринами');
+    qualities.push('Має тваринку');
   } else {
     qualities.push('Без домашніх тварин');
   }
 
-  if (user.compatibility?.cleanliness && user.compatibility.cleanliness >= 70) {
+  if ((user.compatibility?.cleanliness ?? 0) >= 70) {
     qualities.push('Висока охайність');
   }
 
-  if (user.compatibility?.noise && user.compatibility.noise <= 45) {
+  if ((user.compatibility?.noise ?? 100) <= 45) {
     qualities.push('Спокійна атмосфера');
   }
 
-  if (user.compatibility?.schedule && user.compatibility.schedule >= 60) {
-    qualities.push('Схожий графік');
+  if ((user.compatibility?.schedule ?? 0) >= 60) {
+    qualities.push('Стабільний режим дня');
   }
 
-  if (user.compatibility?.social && user.compatibility.social >= 60) {
-    qualities.push('Комфортний рівень соціальності');
+  if ((user.compatibility?.social ?? 0) >= 60) {
+    qualities.push('Комунікабельність');
   }
 
-  return qualities;
+  return Array.from(new Set(qualities));
 };
 
 const getPossibleRedFlags = (user: UserProfile) => {
   const redFlags: string[] = [];
 
-  user.dealbreakers.forEach(flag => {
-    if (MY_DEALBREAKERS.includes(flag)) {
+  const dealbreakers = user.dealbreakers ?? [];
+
+  dealbreakers.forEach(flag => {
+    if (flag.trim()) {
       redFlags.push(flag);
     }
   });
 
-  if (user.hasPet && MY_DEALBREAKERS.includes('Pet Allergy')) {
+  if (
+    user.hasPet &&
+    hasKeyword(dealbreakers, [
+      'алергія',
+      'алергія на тварин',
+      'без тварин',
+      'не можу з тваринами',
+      'pet allergy',
+      'allergy',
+    ])
+  ) {
     redFlags.push('Можливий конфлікт: тварина + алергія');
   }
 
-  if (user.compatibility?.noise && user.compatibility.noise > 75) {
+  if ((user.compatibility?.noise ?? 0) > 75) {
     redFlags.push('Може бути шумно');
   }
 
-  if (user.compatibility?.social && user.compatibility.social > 80) {
+  if ((user.compatibility?.social ?? 0) > 85) {
     redFlags.push('Дуже соціальний стиль життя');
   }
 
+  if ((user.compatibility?.cleanliness ?? 100) < 35) {
+    redFlags.push('Низький пріоритет охайності');
+  }
+
+  if ((user.compatibility?.schedule ?? 100) < 35) {
+    redFlags.push('Нестабільний режим дня');
+  }
+
   return Array.from(new Set(redFlags));
+};
+
+const getSafeDate = (date: Date | string) => {
+  return date instanceof Date ? date : new Date(date);
 };
 
 const ChatView: React.FC<Props> = ({
@@ -112,10 +150,11 @@ const ChatView: React.FC<Props> = ({
   const [activeThread, setActiveThread] = useState<string | null>(
     threads[0]?.userId ?? null
   );
-  const [mobileShowThread, setMobileShowThread] = useState(false);
 
+  const [mobileShowThread, setMobileShowThread] = useState(false);
   const [input, setInput] = useState('');
   const [contextMenuMsgId, setContextMenuMsgId] = useState<string | null>(null);
+  const [searchValue, setSearchValue] = useState('');
 
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -124,6 +163,22 @@ const ChatView: React.FC<Props> = ({
   const activeThreadData = threads.find(thread => thread.userId === activeThread);
   const activeMessages = activeThreadData?.messages ?? [];
   const activeUser = activeThread ? getUserById(activeThread) : null;
+
+  const filteredThreads = useMemo(() => {
+    const query = normalizeText(searchValue);
+
+    if (!query) return threads;
+
+    return threads.filter(thread => {
+      const user = getUserById(thread.userId);
+      const lastMessage = thread.messages[thread.messages.length - 1];
+
+      return (
+        normalizeText(user?.name ?? '').includes(query) ||
+        normalizeText(lastMessage?.text ?? '').includes(query)
+      );
+    });
+  }, [threads, searchValue, users]);
 
   const matchedQualities = activeUser ? getMatchedQualities(activeUser) : [];
   const possibleRedFlags = activeUser ? getPossibleRedFlags(activeUser) : [];
@@ -150,6 +205,10 @@ const ChatView: React.FC<Props> = ({
     if (!activeThread && threads.length > 0) {
       setActiveThread(threads[0].userId);
     }
+
+    if (activeThread && !threads.some(thread => thread.userId === activeThread)) {
+      setActiveThread(threads[0]?.userId ?? null);
+    }
   }, [threads, activeThread]);
 
   const handleSend = () => {
@@ -159,14 +218,17 @@ const ChatView: React.FC<Props> = ({
     setInput('');
   };
 
-  const formatMessageTime = (date: Date) => {
+  const formatMessageTime = (dateValue: Date | string) => {
+    const date = getSafeDate(dateValue);
+
     return date.toLocaleTimeString('uk-UA', {
       hour: '2-digit',
       minute: '2-digit',
     });
   };
 
-  const getDateLabel = (date: Date) => {
+  const getDateLabel = (dateValue: Date | string) => {
+    const date = getSafeDate(dateValue);
     const today = new Date();
 
     const yesterday = new Date(today);
@@ -181,7 +243,8 @@ const ChatView: React.FC<Props> = ({
     });
   };
 
-  const formatThreadTime = (date: Date) => {
+  const formatThreadTime = (dateValue: Date | string) => {
+    const date = getSafeDate(dateValue);
     const today = new Date();
 
     if (date.toDateString() === today.toDateString()) {
@@ -204,11 +267,20 @@ const ChatView: React.FC<Props> = ({
         </div>
 
         <div className="chat-search-wrap">
-          <input className="chat-search" placeholder="🔍 Пошук чатів..." />
+          <input
+            className="chat-search"
+            placeholder="🔍 Пошук чатів..."
+            value={searchValue}
+            onChange={event => setSearchValue(event.target.value)}
+          />
         </div>
 
         <div className="chat-threads">
-          {threads.map(thread => {
+          {filteredThreads.length === 0 && (
+            <div className="chat-empty">Чати не знайдено</div>
+          )}
+
+          {filteredThreads.map(thread => {
             const user = getUserById(thread.userId);
 
             if (!user) return null;
@@ -225,11 +297,14 @@ const ChatView: React.FC<Props> = ({
                 type="button"
                 key={thread.userId}
                 className={`chat-thread-item ${isActive ? 'active' : ''}`}
-                onClick={() => { setActiveThread(thread.userId); setMobileShowThread(true); }}
+                onClick={() => {
+                  setActiveThread(thread.userId);
+                  setMobileShowThread(true);
+                }}
               >
                 <div className="thread-avatar-wrap">
                   <img
-                    src={user.avatarUrl}
+                    src={user.avatarUrl || '/img/Bohdan.png'}
                     alt={user.name}
                     className="thread-avatar"
                   />
@@ -284,10 +359,13 @@ const ChatView: React.FC<Props> = ({
               >
                 ←
               </button>
+
               <img
-                src={activeUser.avatarUrl}
+                src={activeUser.avatarUrl || '/img/Bohdan.png'}
                 alt={activeUser.name}
                 className="chat-room-avatar"
+                onClick={() => onOpenProfile(activeUser)}
+                style={{ cursor: 'pointer' }}
               />
 
               <div>
@@ -313,8 +391,8 @@ const ChatView: React.FC<Props> = ({
 
                 const showDateSeparator =
                   index === 0 ||
-                  message.timestamp.toDateString() !==
-                    prevMessage.timestamp.toDateString();
+                  getSafeDate(message.timestamp).toDateString() !==
+                    getSafeDate(prevMessage.timestamp).toDateString();
 
                 return (
                   <React.Fragment key={message.id}>
@@ -330,13 +408,13 @@ const ChatView: React.FC<Props> = ({
                       }`}
                     >
                       {message.senderId !== 'me' && (
-                          <img
-                              src={activeUser.avatarUrl}
-                              className="bubble-avatar"
-                              alt=""
-                              onClick={() => onOpenProfile(activeUser)}
-                              style={{ cursor: 'pointer' }}
-                          />
+                        <img
+                          src={activeUser.avatarUrl || '/img/Bohdan.png'}
+                          className="bubble-avatar"
+                          alt=""
+                          onClick={() => onOpenProfile(activeUser)}
+                          style={{ cursor: 'pointer' }}
+                        />
                       )}
 
                       <div
@@ -410,9 +488,11 @@ const ChatView: React.FC<Props> = ({
           <div className="chat-profile-card">
             <div className="chat-profile-hero">
               <img
-                src={activeUser.avatarUrl}
+                src={activeUser.avatarUrl || '/img/Bohdan.png'}
                 alt={activeUser.name}
                 className="chat-profile-avatar"
+                onClick={() => onOpenProfile(activeUser)}
+                style={{ cursor: 'pointer' }}
               />
 
               <div>
@@ -448,7 +528,7 @@ const ChatView: React.FC<Props> = ({
             </div>
 
             <div className="chat-profile-section">
-              <h4>Що співпало</h4>
+              <h4>Що відомо про людину</h4>
 
               <div className="match-quality-list">
                 {matchedQualities.map(item => (
@@ -471,7 +551,7 @@ const ChatView: React.FC<Props> = ({
                   ))}
                 </div>
               ) : (
-                <p className="safe-text">Критичних збігів red flags не знайдено.</p>
+                <p className="safe-text">Критичних red flags не знайдено.</p>
               )}
             </div>
 
@@ -479,9 +559,13 @@ const ChatView: React.FC<Props> = ({
               <h4>Райони</h4>
 
               <div className="profile-small-tags">
-                {activeUser.districts.map(district => (
-                  <span key={district}>{district}</span>
-                ))}
+                {activeUser.districts.length > 0 ? (
+                  activeUser.districts.map(district => (
+                    <span key={district}>{district}</span>
+                  ))
+                ) : (
+                  <span>Не вказано</span>
+                )}
               </div>
             </div>
 
@@ -489,14 +573,17 @@ const ChatView: React.FC<Props> = ({
               <h4>Бюджет</h4>
 
               <p className="profile-info-line">
-                {activeUser.budget.min.toLocaleString()}–
-                {activeUser.budget.max.toLocaleString()} грн
+                {(activeUser.budget?.min ?? 0).toLocaleString()}–
+                {(activeUser.budget?.max ?? 0).toLocaleString()} грн
               </p>
             </div>
 
             <div className="chat-profile-section">
               <h4>Про людину</h4>
-              <p className="profile-bio-text">{activeUser.bio}</p>
+
+              <p className="profile-bio-text">
+                {activeUser.bio || 'Користувач ще не додав опис профілю.'}
+              </p>
             </div>
           </div>
         ) : (

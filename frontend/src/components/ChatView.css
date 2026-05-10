@@ -429,8 +429,12 @@
   height: 104px;
   border-radius: 32px;
   object-fit: cover;
-  margin-bottom: 14px;
+  margin: 0 auto 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border: 3px solid rgba(129, 140, 248, 0.5);
+  flex-shrink: 0;
 }
 
 .chat-profile-hero h3 {

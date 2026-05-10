@@ -7,6 +7,7 @@ import {
   HousingType,
 } from '../backend/housingService';
 import { supabase } from '../lib/supabaseClient';
+import UserAvatar from './UserAvatar';
 import './PublicProfileView.css';
 import '../pages/Preferences.css';
 import './HousingForm.css';
@@ -257,10 +258,10 @@ const PublicProfileView: React.FC<PublicProfileViewProps> = ({
 
         <section className="public-profile-hero">
           <div className="public-profile-avatar-wrap">
-            <img
-              src={user.avatarUrl || '/img/Bohdan.png'}
-              alt={user.name}
-              className="public-profile-avatar"
+            <UserAvatar 
+              src={user.avatarUrl} 
+              name={user.name} 
+              className="public-profile-avatar" 
             />
           </div>
 

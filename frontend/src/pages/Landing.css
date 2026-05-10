@@ -1,0 +1,35 @@
+
+/* LANDING */
+.landing-hero {
+  max-width: 800px;
+  text-align: center;
+  margin: auto;
+}
+
+.landing-hero h1 {
+  font-size: clamp(2.4rem, 6vw, 4rem);
+  line-height: 1.08;
+  font-weight: 950;
+  margin-bottom: 1.4rem;
+  background: linear-gradient(90deg, #60a5fa, #a78bfa);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+.landing-hero p {
+  color: var(--text-secondary);
+  font-size: 1.18rem;
+  margin-bottom: 2rem;
+}
+
+body.light .landing-hero h1 {
+  background: linear-gradient(90deg, #0d9488, #7c3aed);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Global / Shared Button styles are kept in App.css for now */

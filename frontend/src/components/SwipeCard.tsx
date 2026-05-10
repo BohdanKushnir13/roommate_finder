@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { motion, PanInfo, useMotionValue, useTransform } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { UserProfile } from '../data/types';
 import './SwipeCard.css';
 
@@ -16,16 +17,17 @@ const clampPercent = (value: number) => {
   return Math.max(0, Math.min(100, Math.round(value)));
 };
 
-const getMatchLabel = (score: number) => {
-  if (score >= 85) return 'PERFECT';
-  if (score >= 70) return 'STRONG';
-  if (score >= 50) return 'MEDIUM';
-
-  return 'LOW';
-};
-
 export const SwipeCard: React.FC<Props> = ({ user, onSwipe }) => {
+  const { t } = useTranslation();
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
+
+  const getMatchLabel = (score: number) => {
+    if (score >= 85) return t('matches.labels.perfect', 'PERFECT');
+    if (score >= 70) return t('matches.labels.strong', 'STRONG');
+    if (score >= 50) return t('matches.labels.medium', 'MEDIUM');
+
+    return t('matches.labels.low', 'LOW');
+  };
 
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-150, 150], [-15, 15]);
@@ -124,7 +126,7 @@ export const SwipeCard: React.FC<Props> = ({ user, onSwipe }) => {
                     e.stopPropagation();
                     setActivePhotoIndex(index);
                   }}
-                  aria-label={`Фото ${index + 1}`}
+                  aria-label={t('matches.photoAlt', { index: index + 1 })}
                 />
               ))}
             </div>
@@ -135,18 +137,18 @@ export const SwipeCard: React.FC<Props> = ({ user, onSwipe }) => {
           className="card-overlay-like"
           style={{ opacity: likeOpacity }}
         >
-          LIKE ✓
+          {t('matches.like', 'LIKE')} ✓
         </motion.div>
 
         <motion.div
           className="card-overlay-nope"
           style={{ opacity: nopeOpacity }}
         >
-          NOPE ✕
+          {t('matches.nope', 'NOPE')} ✕
         </motion.div>
 
         {user.compatibilityScore !== undefined && (
-          <div className="card-match-ring" aria-label={`${matchScore}% match`}>
+          <div className="card-match-ring" aria-label={t('matches.matchScoreLabel', { score: matchScore })}>
             <svg
               className="card-match-ring-svg"
               width="92"
@@ -187,7 +189,7 @@ export const SwipeCard: React.FC<Props> = ({ user, onSwipe }) => {
           </div>
 
           <p className="card-bio">
-            {user.bio || 'Користувач ще не додав опис профілю.'}
+            {user.bio || t('common.noDescription')}
           </p>
 
           <div className="card-tags">
@@ -198,7 +200,7 @@ export const SwipeCard: React.FC<Props> = ({ user, onSwipe }) => {
                 </span>
               ))
             ) : (
-              <span className="tag">Район не вказано</span>
+              <span className="tag">{t('common.districtNotSpecified')}</span>
             )}
           </div>
         </div>

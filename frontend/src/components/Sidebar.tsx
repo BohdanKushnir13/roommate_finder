@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import './Sidebar.css';
 
 // Додаємо 'map' у типи, щоб Sidebar розумів це значення, 
@@ -39,12 +40,14 @@ const Icons: Record<Exclude<SidebarTab, 'map'>, React.ReactNode> = {
 };
 
 const Sidebar: React.FC<Props> = ({ active, onChange, matchCount = 0, chatCount = 0 }) => {
+  const { t } = useTranslation();
+
   // Тут ми НЕ додаємо 'map', тому кнопки в сайдбарі не буде
   const items: { tab: Exclude<SidebarTab, 'map'>; label: string; badge?: number }[] = [
-    { tab: 'swipe',   label: 'Find' },
-    { tab: 'chats',   label: 'Chats',   badge: chatCount },
-    { tab: 'matches', label: 'Matches', badge: matchCount },
-    { tab: 'search',  label: 'Search' },
+    { tab: 'swipe',   label: t('nav.home') },
+    { tab: 'chats',   label: t('nav.chats', 'Chats'),   badge: chatCount },
+    { tab: 'matches', label: t('nav.matches', 'Matches'), badge: matchCount },
+    { tab: 'search',  label: t('nav.search', 'Search') },
   ];
 
   return (

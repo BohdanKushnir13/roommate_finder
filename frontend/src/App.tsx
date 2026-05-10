@@ -171,15 +171,15 @@ const getSavedTab = (): AppTab => {
   return 'swipe';
 };
 
-const getMatchLevelText = (score: number) => {
-  if (score >= 85) return 'Дуже сильний match';
-  if (score >= 70) return 'Хороший match';
-  if (score >= 50) return 'Середній match';
+const getMatchLevelText = (score: number, t: any) => {
+  if (score >= 85) return t('matches.levels.veryStrong');
+  if (score >= 70) return t('matches.levels.good');
+  if (score >= 50) return t('matches.levels.medium');
 
-  return 'Потребує уважнішої перевірки';
+  return t('matches.levels.needCheck');
 };
 
-const getDefaultMatchDetails = (user: UserProfile): CompatibilityDetails => {
+const getDefaultMatchDetails = (user: UserProfile, t: any): CompatibilityDetails => {
   const baseScore = user.compatibilityScore ?? 0;
 
   const lifestyleAverage = Math.round(
@@ -205,62 +205,70 @@ const getDefaultMatchDetails = (user: UserProfile): CompatibilityDetails => {
     petScore,
     reasons: [
       user.districts.length > 0
-        ? `Користувач шукає житло в районах: ${user.districts.slice(0, 2).join(', ')}.`
-        : 'Райони ще не вказані.',
+        ? t('matches.reasons.commonDistricts', { districts: user.districts.slice(0, 2).join(', ') })
+        : t('matches.descriptions.noDistrictsOne'),
       user.budget?.min && user.budget?.max
-        ? `Бюджет користувача: ${user.budget.min.toLocaleString()}–${user.budget.max.toLocaleString()} грн.`
-        : 'Бюджет ще не вказаний.',
-      `Lifestyle-параметри заповнені на середньому рівні ${lifestyleAverage}%.`,
+        ? t('matches.descriptions.budgetOverlap', {
+            start: user.budget.min.toLocaleString(),
+            end: user.budget.max.toLocaleString(),
+            currency: t('common.currency', 'грн')
+          })
+        : t('matches.descriptions.incompleteBudget'),
+      t('matches.descriptions.lifestyleAverage', { diff: lifestyleAverage }),
       user.dealbreakers.length > 0
-        ? `Red flags користувача: ${user.dealbreakers.slice(0, 2).join(', ')}.`
-        : 'Критичних red flags не вказано.',
+        ? t('matches.descriptions.conflictOne', { conflict: user.dealbreakers.slice(0, 2).join(', ') })
+        : t('matches.reasons.noRedFlags'),
     ],
     warnings: user.hasPet
-      ? ['Користувач має тварину — це краще додатково обговорити перед поселенням.']
+      ? [t('matches.warnings.petDiscussion', 'Користувач має тварину — це краще додатково обговорити перед поселенням.')]
       : [],
     breakdown: [
       {
         key: 'district',
-        label: 'Райони',
+        label: t('common.districts'),
         score: districtScore,
         weight: 0.25,
         description: user.districts.length > 0
-          ? `Вказані райони: ${user.districts.join(', ')}.`
-          : 'Райони не вказані.',
+          ? t('matches.descriptions.commonDistricts', { districts: user.districts.join(', ') })
+          : t('matches.descriptions.noDistrictsOne'),
       },
       {
         key: 'budget',
-        label: 'Бюджет',
+        label: t('common.budget'),
         score: budgetScore,
         weight: 0.25,
         description: user.budget?.min && user.budget?.max
-          ? `Діапазон бюджету: ${user.budget.min.toLocaleString()}–${user.budget.max.toLocaleString()} грн.`
-          : 'Бюджет не вказаний.',
+          ? t('matches.descriptions.budgetOverlap', {
+              start: user.budget.min.toLocaleString(),
+              end: user.budget.max.toLocaleString(),
+              currency: t('common.currency', 'грн')
+            })
+          : t('matches.descriptions.incompleteBudget'),
       },
       {
         key: 'lifestyle',
-        label: 'Стиль життя',
+        label: t('common.lifestyle'),
         score: lifestyleScore,
         weight: 0.25,
-        description: 'Оцінка за режимом дня, охайністю, шумністю та соціальністю.',
+        description: t('profile.compatibilitySub'),
       },
       {
         key: 'dealbreakers',
-        label: 'Red flags',
+        label: t('common.redFlags'),
         score: dealbreakerScore,
         weight: 0.15,
         description: user.dealbreakers.length > 0
-          ? `Вказані red flags: ${user.dealbreakers.join(', ')}.`
-          : 'Критичних red flags не вказано.',
+          ? t('matches.descriptions.conflictMany', { conflicts: user.dealbreakers.join(', ') })
+          : t('matches.reasons.noRedFlags'),
       },
       {
         key: 'pets',
-        label: 'Тварини',
+        label: t('common.pets'),
         score: petScore,
         weight: 0.10,
         description: user.hasPet
-          ? 'Користувач має тварину.'
-          : 'Користувач не вказав наявність тварини.',
+          ? t('profile.hasPetInfo', 'Користувач має тварину.')
+          : t('profile.noPetInfo', 'Користувач не вказав наявність тварини.'),
       },
     ],
   };
@@ -268,19 +276,20 @@ const getDefaultMatchDetails = (user: UserProfile): CompatibilityDetails => {
 
 const getMatchDetails = (
   myProfile: UserProfile | null,
-  otherProfile: UserProfile | null
+  otherProfile: UserProfile | null,
+  t: any
 ) => {
   if (!otherProfile) return null;
 
   if (!myProfile) {
-    return getDefaultMatchDetails(otherProfile);
+    return getDefaultMatchDetails(otherProfile, t);
   }
 
   try {
-    return calculateCompatibility(myProfile, otherProfile);
+    return calculateCompatibility(myProfile, otherProfile, t);
   } catch (error) {
     console.error('Compatibility calculation error:', error);
-    return getDefaultMatchDetails(otherProfile);
+    return getDefaultMatchDetails(otherProfile, t);
   }
 };
 
@@ -797,7 +806,7 @@ function App() {
   };
 
   const currentUser = users[0];
-  const currentMatchDetails = getMatchDetails(myUserProfile, currentUser ?? null);
+  const currentMatchDetails = getMatchDetails(myUserProfile, currentUser ?? null, t);
 
   const unreadChatsCount = chats.filter(chat =>
     chat.messages.some(msg => !msg.isRead && msg.senderId !== 'me')
@@ -1280,15 +1289,15 @@ function App() {
                     </div>
 
                     <div className="profile-section">
-                      <h3 className="profile-section-title">About</h3>
+                      <h3 className="profile-section-title">{t('profile.aboutMe')}</h3>
 
                       <p className="profile-panel-bio">
-                        {currentUser.bio || 'Користувач ще не додав опис профілю.'}
+                        {currentUser.bio || t('common.noDescription')}
                       </p>
                     </div>
 
                     <div className="profile-section">
-                      <h3 className="profile-section-title">Райони</h3>
+                      <h3 className="profile-section-title">{t('profile.districtsTitle')}</h3>
 
                       <div className="profile-tags">
                         {currentUser.districts.length > 0 ? (
@@ -1298,7 +1307,7 @@ function App() {
                             </span>
                           ))
                         ) : (
-                          <span className="profile-tag">Район не вказано</span>
+                          <span className="profile-tag">{t('common.districtNotSpecified')}</span>
                         )}
                       </div>
                     </div>
@@ -1307,10 +1316,10 @@ function App() {
                       <div className="profile-section match-explain-section">
                         <div className="match-explain-head">
                           <div>
-                            <h3 className="profile-section-title">Чому такий match?</h3>
+                            <h3 className="profile-section-title">{t('profile.whyMatchTitle')}</h3>
 
                             <p className="match-explain-sub">
-                              {getMatchLevelText(currentMatchDetails.totalScore)} з {currentUser.name}.
+                              {getMatchLevelText(currentMatchDetails.totalScore, t)} {t('profile.goodMatchWith').split(' ').slice(-1)[0] === 'з' ? 'з' : 'with'} {currentUser.name}.
                             </p>
                           </div>
 
@@ -1344,7 +1353,7 @@ function App() {
 
                         {currentMatchDetails.reasons.length > 0 && (
                           <div className="match-reason-box match-reason-box-good">
-                            <h4>✅ По чому сходитеся</h4>
+                            <h4>{t('matches.breakdown.whatMatches')}</h4>
 
                             {currentMatchDetails.reasons.slice(0, 4).map((reason) => (
                               <p key={reason}>✓ {reason}</p>
@@ -1354,7 +1363,7 @@ function App() {
 
                         {currentMatchDetails.warnings.length > 0 && (
                           <div className="match-reason-box match-reason-box-warning">
-                            <h4>⚠️ Що може не підійти</h4>
+                            <h4>{t('matches.breakdown.whatMightNotFit')}</h4>
 
                             {currentMatchDetails.warnings.slice(0, 3).map((warning) => (
                               <p key={warning}>⚠ {warning}</p>
@@ -1368,7 +1377,7 @@ function App() {
                       className="message-btn pro-profile-btn"
                       onClick={() => handleOpenPublicProfile(currentUser)}
                     >
-                      🔎 Дізнатися детальніше про {currentUser.name}
+                      {t('matches.breakdown.learnMore', { name: currentUser.name })}
                     </button>
                   </div>
 
@@ -1510,7 +1519,7 @@ function App() {
             <div className="search-view">
               <input
                 className="search-big-input"
-                placeholder="🔍 Пошук за іменем..."
+                placeholder={t('search.placeholder')}
               />
 
               <div className="search-results">
@@ -1533,7 +1542,7 @@ function App() {
                       </div>
 
                       <div className="search-district">
-                        {user.districts[0] || 'Район не вказано'}
+                        {user.districts[0] || t('common.districtNotSpecified')}
                       </div>
                     </div>
 

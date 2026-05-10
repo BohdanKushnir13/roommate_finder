@@ -1,6 +1,7 @@
 
 
 import React, { useEffect, useState } from 'react';
+import './Auth.css';
 import BlueComet from '../components/BlueComet';
 import { authService } from '../backend/authService';
 import { supabase } from '../lib/supabaseClient';

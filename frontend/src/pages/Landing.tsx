@@ -1,4 +1,5 @@
 import React from 'react';
+import './Landing.css';
 
 interface LandingProps {
   onStart: () => void;

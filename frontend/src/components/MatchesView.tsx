@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { UserProfile } from '../data/types';
 import { supabase } from '../lib/supabaseClient';
+import UserAvatar from './UserAvatar';
 import './MatchesView.css';
 
 interface MatchesViewProps {
@@ -284,10 +285,10 @@ const MatchesView: React.FC<MatchesViewProps> = ({
                 <div className="matches-card-decor" />
 
                 <div className="matches-avatar-wrap">
-                  <img
-                    src={user.avatarUrl || '/img/Bohdan.png'}
-                    alt={user.name}
-                    className="matches-avatar"
+                  <UserAvatar 
+                    src={user.avatarUrl} 
+                    name={user.name} 
+                    className="matches-avatar" 
                   />
 
                   <div className="matches-heart-badge">

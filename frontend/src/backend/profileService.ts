@@ -248,15 +248,8 @@ export const profileService = {
 
     const { error } = await supabase
       .from('profiles')
-      .upsert(
-        {
-          id: user.id,
-          ...profileData,
-        },
-        {
-          onConflict: 'id',
-        }
-      );
+      .update(profileData)
+      .eq('id', user.id);
 
     if (error) throw error;
   },

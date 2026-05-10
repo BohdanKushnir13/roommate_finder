@@ -37,7 +37,7 @@ import PublicProfileView from './components/PublicProfileView';
 import { housingService, HousingDetails } from './backend/housingService';
 import MatchHistoryView from './components/MatchHistoryView';
 import { supabase } from './lib/supabaseClient';
-import { calculateCompatibility, CompatibilityDetails } from './backend/matchService';
+import { calculateCompatibility, CompatibilityDetails, sortUsersByCompatibility } from './backend/matchService';
 import './App.css';
 import './styles/welcome.css';
 
@@ -535,9 +535,21 @@ function App() {
     setIsLoggedIn(data.isLoggedIn);
     setCurrentAuthUserId(data.currentAuthUserId);
     setMyProfileData(data.myProfileData);
-    setMyUserProfile((data as any).myUserProfile ?? (data as any).myProfile ?? null);
-    setUsers(data.users);
-    setAllUsers(data.allUsers);
+
+    const myProfile = (data as any).myUserProfile ?? (data as any).myProfile ?? null;
+    setMyUserProfile(myProfile);
+
+    let finalUsers = data.users;
+    let finalAllUsers = data.allUsers;
+
+    if (myProfile) {
+      finalUsers = sortUsersByCompatibility(myProfile, data.users, t);
+      finalAllUsers = sortUsersByCompatibility(myProfile, data.allUsers, t);
+    }
+
+    setUsers(finalUsers);
+    setAllUsers(finalAllUsers);
+
     setChats(data.chats);
     setMatches(data.matches);
     setChatIdsByUser(data.chatIdsByUser);
@@ -558,6 +570,9 @@ function App() {
       setView('login');
     } else if (savedView === 'email-change-confirm') {
       setView('email-change-confirm');
+    } else if (data.isLoggedIn && savedView === 'landing') {
+      setView('app');
+      setTab('swipe');
     } else {
       setView(savedView);
     }

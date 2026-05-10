@@ -169,7 +169,6 @@ const Login: React.FC<LoginProps> = ({ onLogin, onLoginStart }) => {
     }
 
     setLoading(true);
-    onLoginStart();
 
     try {
       localStorage.setItem(PENDING_EMAIL_VERIFICATION_KEY, 'true');
@@ -217,6 +216,7 @@ const Login: React.FC<LoginProps> = ({ onLogin, onLoginStart }) => {
 
       setSuccess('Пошту підтверджено. Вхід виконано успішно.');
       setResendCooldown(0);
+      onLoginStart();
       onLogin();
     } catch (err: any) {
       setError(getErrorMessage(err));

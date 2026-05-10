@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Check,
   Eye,
@@ -46,21 +47,6 @@ const getCompatibilityScore = (user: UserProfile): number => {
   return Math.round(total / values.length);
 };
 
-const formatDate = (date: string | null): string => {
-  if (!date) return 'Щойно';
-
-  try {
-    return new Intl.DateTimeFormat('uk-UA', {
-      day: '2-digit',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(date));
-  } catch {
-    return 'Нещодавно';
-  }
-};
-
 const MatchesView: React.FC<MatchesViewProps> = ({
   currentUserId,
   allUsers,
@@ -68,10 +54,26 @@ const MatchesView: React.FC<MatchesViewProps> = ({
   onAccept,
   onReject,
 }) => {
+  const { t, i18n } = useTranslation();
   const [pendingLikes, setPendingLikes] = useState<LikeRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [toast, setToast] = useState('');
+
+  const formatDate = (date: string | null): string => {
+    if (!date) return t('matches.date.justNow', 'Щойно');
+
+    try {
+      return new Intl.DateTimeFormat(i18n.language === 'ua' ? 'uk-UA' : 'en-US', {
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(new Date(date));
+    } catch {
+      return t('matches.date.recently', 'Нещодавно');
+    }
+  };
 
   const fetchPendingLikes = async () => {
     if (!currentUserId) {
@@ -112,7 +114,7 @@ const MatchesView: React.FC<MatchesViewProps> = ({
       setPendingLikes(pending);
     } catch (error) {
       console.error('Помилка завантаження очікуючих лайків:', error);
-      setToast('Не вдалося завантажити лайки. Спробуй оновити сторінку.');
+      setToast(t('matches.errLoadLikes', 'Не вдалося завантажити лайки. Спробуй оновити сторінку.'));
     } finally {
       setLoading(false);
     }
@@ -165,11 +167,11 @@ const MatchesView: React.FC<MatchesViewProps> = ({
 
       await onAccept(userId);
 
-      setToast('Match створено! Тепер можна перейти до чату.');
+      setToast(t('matches.matchCreatedToast', 'Match створено! Тепер можна перейти до чату.'));
       await fetchPendingLikes();
     } catch (error) {
       console.error('Помилка прийняття лайку:', error);
-      setToast('Не вдалося прийняти лайк. Спробуй ще раз.');
+      setToast(t('matches.errAcceptLike', 'Не вдалося прийняти лайк. Спробуй ще раз.'));
     } finally {
       setProcessingId(null);
     }
@@ -181,11 +183,11 @@ const MatchesView: React.FC<MatchesViewProps> = ({
 
       await onReject(userId);
 
-      setToast('Лайк відхилено.');
+      setToast(t('matches.likeRejectedToast', 'Лайк відхилено.'));
       await fetchPendingLikes();
     } catch (error) {
       console.error('Помилка відхилення лайку:', error);
-      setToast('Не вдалося відхилити лайк. Спробуй ще раз.');
+      setToast(t('matches.errRejectLike', 'Не вдалося відхилити лайк. Спробуй ще раз.'));
     } finally {
       setProcessingId(null);
     }
@@ -197,9 +199,9 @@ const MatchesView: React.FC<MatchesViewProps> = ({
         <div className="matches-loader-card">
           <Loader2 className="matches-spinner" size={38} />
 
-          <h2>Завантажуємо лайки...</h2>
+          <h2>{t('matches.loadingLikes', 'Завантажуємо лайки...')}</h2>
 
-          <p>Перевіряємо, хто хоче стати вашим сусідом.</p>
+          <p>{t('matches.checkingRoommates', 'Перевіряємо, хто хоче стати вашим сусідом.')}</p>
         </div>
       </div>
     );
@@ -220,29 +222,28 @@ const MatchesView: React.FC<MatchesViewProps> = ({
             <span>Pending likes</span>
           </div>
 
-          <h1>Вам поставили лайк</h1>
+          <h1>{t('pendingLikes.heroTitle')}</h1>
 
           <p>
-            Перегляньте людей, яким сподобався ваш профіль, відкрийте деталі
-            та прийміть рішення щодо майбутнього сусідства.
+            {t('pendingLikes.heroSub')}
           </p>
 
           <div className="matches-stats-grid">
             <div className="matches-stat-card">
               <strong>{pendingUsers.length}</strong>
-              <span>нових лайків</span>
+              <span>{t('pendingLikes.stats.newLikes')}</span>
             </div>
 
             <div className="matches-stat-card">
               <strong>
                 {averageCompatibility > 0 ? `${averageCompatibility}%` : '—'}
               </strong>
-              <span>середня сумісність</span>
+              <span>{t('pendingLikes.stats.avgCompat')}</span>
             </div>
 
             <div className="matches-stat-card">
               <strong>{allUsers.length}</strong>
-              <span>профілів у системі</span>
+              <span>{t('pendingLikes.stats.totalProfiles')}</span>
             </div>
           </div>
         </div>
@@ -258,18 +259,17 @@ const MatchesView: React.FC<MatchesViewProps> = ({
             No new likes
           </span>
 
-          <h2>Поки що нових лайків немає</h2>
+          <h2>{t('matches.noLikesTitle', 'Поки що нових лайків немає')}</h2>
 
           <p>
-            Ваш профіль бачать інші користувачі. Коли хтось вподобає вас,
-            він з’явиться тут, і ви зможете переглянути профіль або створити match.
+            {t('matches.noLikesSub', 'Ваш профіль бачать інші користувачі. Коли хтось вподобає вас, він з’явиться тут, і ви зможете переглянути профіль або створити match.')}
           </p>
 
           <div className="matches-empty-hint">
             <Sparkles size={18} />
 
             <span>
-              Порада: заповнений профіль, фото та райони підвищують шанс отримати лайки.
+              {t('matches.emptyHint', 'Порада: заповнений профіль, фото та райони підвищують шанс отримати лайки.')}
             </span>
           </div>
         </section>
@@ -300,12 +300,12 @@ const MatchesView: React.FC<MatchesViewProps> = ({
                 </h3>
 
                 <p className="matches-liked-date">
-                  Поставив/ла лайк: {formatDate(likedAt)}
+                  {t('matches.likedAtPrefix', 'Поставив/ла лайк:')} {formatDate(likedAt)}
                 </p>
 
                 <div className="matches-compat-box">
                   <div className="matches-compat-header">
-                    <span>Сумісність</span>
+                    <span>{t('matches.compatibility', 'Сумісність')}</span>
                     <strong>{compatibility}%</strong>
                   </div>
 
@@ -320,18 +320,18 @@ const MatchesView: React.FC<MatchesViewProps> = ({
 
                 <div className="matches-info-row">
                   <span>
-                    {user.districts?.[0] || 'Район не вказано'}
+                    {user.districts?.[0] || t('common.districtNotSpecified')}
                   </span>
 
                   <span>
                     {user.budget?.min?.toLocaleString?.() || '—'}–
-                    {user.budget?.max?.toLocaleString?.() || '—'} грн
+                    {user.budget?.max?.toLocaleString?.() || '—'} {t('common.currency', 'грн')}
                   </span>
                 </div>
 
                 <p className="matches-bio">
                   {user.bio ||
-                    'Користувач ще не додав опис, але ви можете переглянути повний профіль.'}
+                    t('matches.noBioViewProfile', 'Користувач ще не додав опис, але ви можете переглянути повний профіль.')}
                 </p>
 
                 <div className="matches-actions">
@@ -340,7 +340,7 @@ const MatchesView: React.FC<MatchesViewProps> = ({
                     className="matches-action-btn matches-reject-btn"
                     onClick={() => handleReject(user.id)}
                     disabled={isProcessing}
-                    title="Відхилити"
+                    title={t('matches.rejectBtn', 'Відхилити')}
                   >
                     {isProcessing ? (
                       <Loader2 className="matches-spinner" size={20} />
@@ -354,7 +354,7 @@ const MatchesView: React.FC<MatchesViewProps> = ({
                     className="matches-action-btn matches-profile-btn"
                     onClick={() => onOpenProfile(user)}
                     disabled={isProcessing}
-                    title="Переглянути профіль"
+                    title={t('matches.viewProfileBtn', 'Переглянути профіль')}
                   >
                     <Eye size={21} />
                   </button>
@@ -364,7 +364,7 @@ const MatchesView: React.FC<MatchesViewProps> = ({
                     className="matches-action-btn matches-accept-btn"
                     onClick={() => handleAccept(user.id)}
                     disabled={isProcessing}
-                    title="Прийняти"
+                    title={t('matches.acceptBtn', 'Прийняти')}
                   >
                     {isProcessing ? (
                       <Loader2 className="matches-spinner" size={20} />
@@ -383,3 +383,4 @@ const MatchesView: React.FC<MatchesViewProps> = ({
 };
 
 export default MatchesView;
+

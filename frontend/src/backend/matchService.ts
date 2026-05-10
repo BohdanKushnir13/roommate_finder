@@ -1,5 +1,4 @@
-
-
+import { TFunction } from 'i18next';
 import { UserProfile } from '../data/types';
 
 export interface CompatibilityBreakdownItem {
@@ -43,13 +42,6 @@ const WEIGHTS = {
   pets: 0.10,
 };
 
-const LIFESTYLE_LABELS = {
-  schedule: 'режим дня',
-  cleanliness: 'охайність',
-  noise: 'шумність',
-  social: 'соціальність',
-};
-
 const clampScore = (score: number) => {
   return Math.max(0, Math.min(100, Math.round(score)));
 };
@@ -90,26 +82,27 @@ const findCommonTextItems = (first: string[] = [], second: string[] = []) => {
 
 const calculateDistrictPart = (
   myDistricts: string[],
-  otherDistricts: string[]
+  otherDistricts: string[],
+  t: TFunction
 ) => {
   const reasons: string[] = [];
   const warnings: string[] = [];
 
   if (!myDistricts.length && !otherDistricts.length) {
-    warnings.push('Обидва профілі не мають вказаних районів, тому район враховано нейтрально.');
+    warnings.push(t('matches.warnings.noDistrictsBoth', 'Обидва профілі не мають вказаних районів, тому район враховано нейтрально.'));
     return {
       score: 50,
-      description: 'Райони не вказані в обох профілях.',
+      description: t('matches.descriptions.noDistrictsBoth', 'Райони не вказані в обох профілях.'),
       reasons,
       warnings,
     };
   }
 
   if (!myDistricts.length || !otherDistricts.length) {
-    warnings.push('Один із профілів не має вказаних районів, тому збіг району оцінено частково.');
+    warnings.push(t('matches.warnings.noDistrictsOne', 'Один із профілів не має вказаних районів, тому збіг району оцінено частково.'));
     return {
       score: 40,
-      description: 'Райони вказані не повністю.',
+      description: t('matches.descriptions.noDistrictsOne', 'Райони вказані не повністю.'),
       reasons,
       warnings,
     };
@@ -118,10 +111,10 @@ const calculateDistrictPart = (
   const commonDistricts = findCommonTextItems(myDistricts, otherDistricts);
 
   if (commonDistricts.length === 0) {
-    warnings.push('Немає спільних бажаних районів.');
+    warnings.push(t('matches.warnings.noCommonDistricts', 'Немає спільних бажаних районів.'));
     return {
       score: 25,
-      description: 'Спільних районів не знайдено.',
+      description: t('matches.descriptions.noCommonDistricts', 'Спільних районів не знайдено.'),
       reasons,
       warnings,
     };
@@ -130,11 +123,11 @@ const calculateDistrictPart = (
   const maxDistricts = Math.max(myDistricts.length, otherDistricts.length);
   const score = clampScore(60 + (commonDistricts.length / maxDistricts) * 40);
 
-  reasons.push(`Є збіг за районами: ${commonDistricts.join(', ')}.`);
+  reasons.push(t('matches.reasons.commonDistricts', { districts: commonDistricts.join(', ') }));
 
   return {
     score,
-    description: `Спільні райони: ${commonDistricts.join(', ')}.`,
+    description: t('matches.descriptions.commonDistricts', { districts: commonDistricts.join(', ') }),
     reasons,
     warnings,
   };
@@ -142,7 +135,8 @@ const calculateDistrictPart = (
 
 const calculateBudgetPart = (
   myBudget: { min: number; max: number },
-  otherBudget: { min: number; max: number }
+  otherBudget: { min: number; max: number },
+  t: TFunction
 ) => {
   const reasons: string[] = [];
   const warnings: string[] = [];
@@ -153,10 +147,10 @@ const calculateBudgetPart = (
   const otherMax = Number(otherBudget?.max ?? 0);
 
   if (myMin <= 0 || myMax <= 0 || otherMin <= 0 || otherMax <= 0) {
-    warnings.push('У когось із користувачів бюджет заповнений не повністю.');
+    warnings.push(t('matches.warnings.incompleteBudget', 'У когось із користувачів бюджет заповнений не повністю.'));
     return {
       score: 50,
-      description: 'Бюджет оцінено нейтрально, бо дані неповні.',
+      description: t('matches.descriptions.incompleteBudget', 'Бюджет оцінено нейтрально, бо дані неповні.'),
       reasons,
       warnings,
     };
@@ -173,12 +167,20 @@ const calculateBudgetPart = (
     const score = clampScore(70 + (overlap / averageRange) * 30);
 
     reasons.push(
-      `Бюджети перетинаються в межах ${overlapStart.toLocaleString()}–${overlapEnd.toLocaleString()} грн.`
+      t('matches.reasons.budgetOverlap', {
+        start: overlapStart.toLocaleString(),
+        end: overlapEnd.toLocaleString(),
+        currency: t('common.currency', 'грн')
+      })
     );
 
     return {
       score,
-      description: `Є спільний діапазон бюджету: ${overlapStart.toLocaleString()}–${overlapEnd.toLocaleString()} грн.`,
+      description: t('matches.descriptions.budgetOverlap', {
+        start: overlapStart.toLocaleString(),
+        end: overlapEnd.toLocaleString(),
+        currency: t('common.currency', 'грн')
+      }),
       reasons,
       warnings,
     };
@@ -187,29 +189,29 @@ const calculateBudgetPart = (
   const distance = overlapStart - overlapEnd;
 
   if (distance <= 1000) {
-    warnings.push(`Бюджети не перетинаються, але різниця невелика — приблизно ${distance.toLocaleString()} грн.`);
+    warnings.push(t('matches.warnings.budgetClose', { distance: distance.toLocaleString(), currency: t('common.currency', 'грн') }));
     return {
       score: 60,
-      description: 'Бюджети близькі, але не перетинаються.',
+      description: t('matches.descriptions.budgetClose', 'Бюджети близькі, але не перетинаються.'),
       reasons,
       warnings,
     };
   }
 
   if (distance <= 3000) {
-    warnings.push(`Бюджети помітно відрізняються — приблизно на ${distance.toLocaleString()} грн.`);
+    warnings.push(t('matches.warnings.budgetPartial', { distance: distance.toLocaleString(), currency: t('common.currency', 'грн') }));
     return {
       score: 35,
-      description: 'Бюджети частково несумісні.',
+      description: t('matches.descriptions.budgetPartial', 'Бюджети частково несумісні.'),
       reasons,
       warnings,
     };
   }
 
-  warnings.push(`Бюджети сильно відрізняються — приблизно на ${distance.toLocaleString()} грн.`);
+  warnings.push(t('matches.warnings.budgetDiff', { distance: distance.toLocaleString(), currency: t('common.currency', 'грн') }));
   return {
     score: 10,
-    description: 'Бюджети майже не сумісні.',
+    description: t('matches.descriptions.budgetDiff', 'Бюджети майже не сумісні.'),
     reasons,
     warnings,
   };
@@ -217,10 +219,18 @@ const calculateBudgetPart = (
 
 const calculateLifestylePart = (
   myCompatibility?: CompatibilityUser['compatibility'],
-  otherCompatibility?: CompatibilityUser['compatibility']
+  otherCompatibility?: CompatibilityUser['compatibility'],
+  t?: TFunction
 ) => {
   const reasons: string[] = [];
   const warnings: string[] = [];
+
+  const LIFESTYLE_LABELS: Record<string, string> = {
+    schedule: t ? t('profile.compatLabels.schedule') : 'режим дня',
+    cleanliness: t ? t('profile.compatLabels.cleanliness') : 'охайність',
+    noise: t ? t('profile.compatLabels.noise') : 'шумність',
+    social: t ? t('profile.compatLabels.social') : 'соціальність',
+  };
 
   const keys: Array<keyof NonNullable<CompatibilityUser['compatibility']>> = [
     'schedule',
@@ -235,9 +245,9 @@ const calculateLifestylePart = (
     const difference = Math.abs(myValue - otherValue);
 
     if (difference <= 15) {
-      reasons.push(`Схожий показник: ${LIFESTYLE_LABELS[key]}.`);
+      reasons.push(t ? t('matches.reasons.similarLifestyle', { label: LIFESTYLE_LABELS[key] }) : `Схожий показник: ${LIFESTYLE_LABELS[key]}.`);
     } else if (difference >= 35) {
-      warnings.push(`Помітна різниця за критерієм: ${LIFESTYLE_LABELS[key]}.`);
+      warnings.push(t ? t('matches.warnings.differentLifestyle', { label: LIFESTYLE_LABELS[key] }) : `Помітна різниця за критерієм: ${LIFESTYLE_LABELS[key]}.`);
     }
 
     return difference;
@@ -250,7 +260,7 @@ const calculateLifestylePart = (
 
   return {
     score,
-    description: `Середня різниця lifestyle-параметрів: ${Math.round(averageDifference)}%.`,
+    description: t ? t('matches.descriptions.lifestyleAverage', { diff: Math.round(averageDifference) }) : `Середня різниця lifestyle-параметрів: ${Math.round(averageDifference)}%.`,
     reasons,
     warnings,
   };
@@ -258,7 +268,8 @@ const calculateLifestylePart = (
 
 const calculateDealbreakerPart = (
   myDealbreakers: string[],
-  otherDealbreakers: string[]
+  otherDealbreakers: string[],
+  t: TFunction
 ) => {
   const reasons: string[] = [];
   const warnings: string[] = [];
@@ -267,10 +278,10 @@ const calculateDealbreakerPart = (
   const normalizedOther = normalizeList(otherDealbreakers);
 
   if (!normalizedMy.length && !normalizedOther.length) {
-    reasons.push('Критичних red flags не вказано.');
+    reasons.push(t('matches.reasons.noRedFlags', 'Критичних red flags не вказано.'));
     return {
       score: 100,
-      description: 'Red flags не створюють конфлікту.',
+      description: t('matches.descriptions.noRedFlags', 'Red flags не створюють конфлікту.'),
       reasons,
       warnings,
     };
@@ -285,21 +296,21 @@ const calculateDealbreakerPart = (
   });
 
   if (conflicts.length === 0) {
-    reasons.push('Критичних збігів red flags не знайдено.');
+    reasons.push(t('matches.reasons.noConflictRedFlags', 'Критичних збігів red flags не знайдено.'));
     return {
       score: 100,
-      description: 'Red flags не конфліктують.',
+      description: t('matches.descriptions.noConflictRedFlags', 'Red flags не конфліктують.'),
       reasons,
       warnings,
     };
   }
 
-  warnings.push(`Є потенційні конфлікти red flags: ${conflicts.join(', ')}.`);
+  warnings.push(t('matches.warnings.conflictRedFlags', { conflicts: conflicts.join(', ') }));
 
   if (conflicts.length === 1) {
     return {
       score: 75,
-      description: `Є 1 потенційний конфлікт: ${conflicts[0]}.`,
+      description: t('matches.descriptions.conflictOne', { conflict: conflicts[0] }),
       reasons,
       warnings,
     };
@@ -308,7 +319,7 @@ const calculateDealbreakerPart = (
   if (conflicts.length === 2) {
     return {
       score: 50,
-      description: `Є 2 потенційні конфлікти: ${conflicts.join(', ')}.`,
+      description: t('matches.descriptions.conflictTwo', { conflicts: conflicts.join(', ') }),
       reasons,
       warnings,
     };
@@ -316,7 +327,7 @@ const calculateDealbreakerPart = (
 
   return {
     score: 25,
-    description: `Є кілька потенційних конфліктів: ${conflicts.join(', ')}.`,
+    description: t('matches.descriptions.conflictMany', { conflicts: conflicts.join(', ') }),
     reasons,
     warnings,
   };
@@ -324,7 +335,8 @@ const calculateDealbreakerPart = (
 
 const calculatePetPart = (
   myProfile: CompatibilityUser,
-  otherProfile: CompatibilityUser
+  otherProfile: CompatibilityUser,
+  t: TFunction
 ) => {
   const reasons: string[] = [];
   const warnings: string[] = [];
@@ -359,49 +371,49 @@ const calculatePetPart = (
     hasAnyKeyword(otherProfile.dealbreakers ?? [], noPetKeywords);
 
   if (myPetRestriction && otherProfile.hasPet) {
-    warnings.push('У тебе є обмеження щодо тварин, а інший користувач має тварину.');
+    warnings.push(t('matches.warnings.petConflictMy', 'У тебе є обмеження щодо тварин, а інший користувач має тварину.'));
     return {
       score: 0,
-      description: 'Є сильний конфлікт щодо тварин.',
+      description: t('matches.descriptions.petConflict', 'Є сильний конфлікт щодо тварин.'),
       reasons,
       warnings,
     };
   }
 
   if (otherPetRestriction && myProfile.hasPet) {
-    warnings.push('Інший користувач має обмеження щодо тварин, а ти маєш тварину.');
+    warnings.push(t('matches.warnings.petConflictOther', 'Інший користувач має обмеження щодо тварин, а ти маєш тварину.'));
     return {
       score: 0,
-      description: 'Є сильний конфлікт щодо тварин.',
+      description: t('matches.descriptions.petConflict', 'Є сильний конфлікт щодо тварин.'),
       reasons,
       warnings,
     };
   }
 
   if (myProfile.hasPet && otherProfile.hasPet) {
-    reasons.push('Обидва користувачі мають або приймають формат життя з тваринами.');
+    reasons.push(t('matches.reasons.bothHavePets', 'Обидва користувачі мають або приймають формат життя з тваринами.'));
     return {
       score: 100,
-      description: 'Тварини не створюють конфлікту.',
+      description: t('matches.descriptions.petsNoConflict', 'Тварини не створюють конфлікту.'),
       reasons,
       warnings,
     };
   }
 
   if (!myProfile.hasPet && !otherProfile.hasPet) {
-    reasons.push('Обидва профілі без домашніх тварин.');
+    reasons.push(t('matches.reasons.noPetsBoth', 'Обидва профілі без домашніх тварин.'));
     return {
       score: 100,
-      description: 'Питання тварин не створює конфлікту.',
+      description: t('matches.descriptions.petsNoConflictAlt', 'Питання тварин не створює конфлікту.'),
       reasons,
       warnings,
     };
   }
 
-  reasons.push('Є тварина тільки в одного користувача, але явного конфлікту не знайдено.');
+  reasons.push(t('matches.reasons.oneHasPet', 'Є тварина тільки в одного користувача, але явного конфлікту не знайдено.'));
   return {
     score: 75,
-    description: 'Тварини можуть потребувати додаткового обговорення.',
+    description: t('matches.descriptions.petsDiscussion', 'Тварини можуть потребувати додаткового обговорення.'),
     reasons,
     warnings,
   };
@@ -409,29 +421,34 @@ const calculatePetPart = (
 
 export const calculateCompatibility = (
   myProfile: CompatibilityUser,
-  otherProfile: CompatibilityUser
+  otherProfile: CompatibilityUser,
+  t: TFunction
 ): CompatibilityDetails => {
   const district = calculateDistrictPart(
     myProfile.districts ?? [],
-    otherProfile.districts ?? []
+    otherProfile.districts ?? [],
+    t
   );
 
   const budget = calculateBudgetPart(
     myProfile.budget,
-    otherProfile.budget
+    otherProfile.budget,
+    t
   );
 
   const lifestyle = calculateLifestylePart(
     myProfile.compatibility,
-    otherProfile.compatibility
+    otherProfile.compatibility,
+    t
   );
 
   const dealbreakers = calculateDealbreakerPart(
     myProfile.dealbreakers ?? [],
-    otherProfile.dealbreakers ?? []
+    otherProfile.dealbreakers ?? [],
+    t
   );
 
-  const pets = calculatePetPart(myProfile, otherProfile);
+  const pets = calculatePetPart(myProfile, otherProfile, t);
 
   const totalScore =
     district.score * WEIGHTS.district +
@@ -443,35 +460,35 @@ export const calculateCompatibility = (
   const breakdown: CompatibilityBreakdownItem[] = [
     {
       key: 'district',
-      label: 'Райони',
+      label: t('common.districts', 'Райони'),
       score: district.score,
       weight: WEIGHTS.district,
       description: district.description,
     },
     {
       key: 'budget',
-      label: 'Бюджет',
+      label: t('common.budget', 'Бюджет'),
       score: budget.score,
       weight: WEIGHTS.budget,
       description: budget.description,
     },
     {
       key: 'lifestyle',
-      label: 'Стиль життя',
+      label: t('common.lifestyle', 'Стиль життя'),
       score: lifestyle.score,
       weight: WEIGHTS.lifestyle,
       description: lifestyle.description,
     },
     {
       key: 'dealbreakers',
-      label: 'Red flags',
+      label: t('common.redFlags', 'Red flags'),
       score: dealbreakers.score,
       weight: WEIGHTS.dealbreakers,
       description: dealbreakers.description,
     },
     {
       key: 'pets',
-      label: 'Тварини',
+      label: t('common.pets', 'Тварини'),
       score: pets.score,
       weight: WEIGHTS.pets,
       description: pets.description,
@@ -509,11 +526,12 @@ export const calculateCompatibility = (
 
 export const sortUsersByCompatibility = (
   myProfile: CompatibilityUser,
-  users: CompatibilityUser[]
+  users: CompatibilityUser[],
+  t: TFunction
 ): UserProfile[] => {
   return users
     .map(user => {
-      const compatibility = calculateCompatibility(myProfile, user);
+      const compatibility = calculateCompatibility(myProfile, user, t);
 
       return {
         ...user,
@@ -524,4 +542,5 @@ export const sortUsersByCompatibility = (
       return (b.compatibilityScore ?? 0) - (a.compatibilityScore ?? 0);
     });
 };
+
 

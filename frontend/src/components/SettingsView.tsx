@@ -1,6 +1,7 @@
 /* SettingsView.tsx */
 
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import './SettingsView.css';
 
 type Theme = 'dark' | 'light';
@@ -22,6 +23,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({
   theme,
   onThemeChange,
 }) => {
+  const { t, i18n } = useTranslation();
   const [section, setSection] = useState<SettingsSection>(null);
 
   const history = [
@@ -51,6 +53,11 @@ const SettingsView: React.FC<SettingsViewProps> = ({
     },
   ];
 
+  const changeLanguage = (lng: string) => {
+    i18n.changeLanguage(lng);
+    localStorage.setItem('language', lng);
+  };
+
   const toggleSection = (target: SettingsSection) => {
     setSection(prev => (prev === target ? null : target));
   };
@@ -71,11 +78,9 @@ const SettingsView: React.FC<SettingsViewProps> = ({
       <div className="glass-card sv-card">
         <div className="sv-header">
           <div>
-            <span className="sv-kicker">RoomMate</span>
-            <h2 className="sv-title">Settings</h2>
-            <p className="sv-subtitle">
-              Manage your account, theme, profile settings and app preferences.
-            </p>
+            <span className="sv-kicker">{t('settings.kicker')}</span>
+            <h2 className="sv-title">{t('settings.title')}</h2>
+            <p className="sv-subtitle">{t('settings.heroSub')}</p>
           </div>
         </div>
 
@@ -85,12 +90,12 @@ const SettingsView: React.FC<SettingsViewProps> = ({
             className="settings-item"
             onClick={onAbout}
           >
-            <span>About Project &amp; Team</span>
+            <span>{t('settings.about')}</span>
             <span className="arrow">→</span>
           </button>
 
           <div className="settings-item sv-no-hover">
-            <span>Theme</span>
+            <span>{t('settings.themeLight')} / {t('settings.themeDark')}</span>
 
             <div className="sv-theme-toggle">
               <button
@@ -98,7 +103,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({
                 className={`sv-theme-btn ${theme === 'dark' ? 'active' : ''}`}
                 onClick={() => onThemeChange('dark')}
               >
-                🌙 Dark
+                🌙 {t('settings.themeDark').split(' ')[0]}
               </button>
 
               <button
@@ -106,7 +111,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({
                 className={`sv-theme-btn ${theme === 'light' ? 'active' : ''}`}
                 onClick={() => onThemeChange('light')}
               >
-                ☀️ Light
+                ☀️ {t('settings.themeLight').split(' ')[0]}
               </button>
             </div>
           </div>
@@ -117,8 +122,8 @@ const SettingsView: React.FC<SettingsViewProps> = ({
             onClick={handleSecurityClick}
           >
             <div className="sv-item-text">
-              <span>Security &amp; Account</span>
-              <small>Change password, change login email or delete account</small>
+              <span>{t('settings.security')}</span>
+              <small>{t('settings.securitySub')}</small>
             </div>
 
             <span className="arrow">→</span>
@@ -129,7 +134,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({
             className="settings-item"
             onClick={() => toggleSection('history')}
           >
-            <span>Match History</span>
+            <span>{t('settings.matchHistory')}</span>
             <span className="arrow">{section === 'history' ? '↑' : '↓'}</span>
           </button>
 
@@ -155,8 +160,23 @@ const SettingsView: React.FC<SettingsViewProps> = ({
           )}
 
           <div className="settings-item sv-no-hover">
-            <span>Language</span>
-            <span>English / UA</span>
+            <span>{t('settings.language')}</span>
+            <div className="sv-theme-toggle">
+              <button
+                type="button"
+                className={`sv-theme-btn ${i18n.language === 'en' ? 'active' : ''}`}
+                onClick={() => changeLanguage('en')}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                className={`sv-theme-btn ${i18n.language === 'ua' ? 'active' : ''}`}
+                onClick={() => changeLanguage('ua')}
+              >
+                UA
+              </button>
+            </div>
           </div>
 
           <button
@@ -164,12 +184,14 @@ const SettingsView: React.FC<SettingsViewProps> = ({
             className="settings-item logout-item"
             onClick={onLogout}
           >
-            <span>Log Out</span>
+            <span>{t('settings.logout')}</span>
           </button>
         </div>
       </div>
     </div>
   );
 };
+
+export default SettingsView;
 
 export default SettingsView;

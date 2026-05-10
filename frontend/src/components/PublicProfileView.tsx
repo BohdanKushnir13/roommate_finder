@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { UserProfile } from '../data/types';
 import {
   housingService,
@@ -59,34 +60,8 @@ const COMPAT_COLORS = [
   },
 ];
 
-const HOUSING_TYPES: Record<HousingType, string> = {
-  apartment: 'Квартира',
-  house: 'Будинок',
-  room: 'Кімната',
-  studio: 'Студія',
-};
-
 const getSafeNumber = (value?: number | null) => {
   return Number.isFinite(Number(value)) ? Number(value) : 0;
-};
-
-const getBudgetText = (user: UserProfile) => {
-  const min = getSafeNumber(user.budget?.min);
-  const max = getSafeNumber(user.budget?.max);
-
-  if (!min && !max) return 'Бюджет не вказано';
-
-  return `${min.toLocaleString()} – ${max.toLocaleString()} грн`;
-};
-
-const getHousingStatusText = (
-  status?: 'looking' | 'has_flat' | null,
-  housing?: HousingDetails | null
-) => {
-  if (housing?.listing) return 'Має житло / пропонує спільну оренду';
-  if (status === 'has_flat') return 'Має житло, але деталі ще не заповнені';
-
-  return 'Шукає житло для спільної оренди';
 };
 
 const PublicProfileView: React.FC<PublicProfileViewProps> = ({
@@ -95,11 +70,38 @@ const PublicProfileView: React.FC<PublicProfileViewProps> = ({
   onClose,
   onLike,
 }) => {
+  const { t } = useTranslation();
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const [compatData, setCompatData] = useState<any>(null);
   const [profileExtraData, setProfileExtraData] = useState<ProfileExtraData | null>(null);
   const [fetchedHousing, setFetchedHousing] = useState<HousingDetails | null>(housingDetails);
   const [loading, setLoading] = useState(true);
+
+  const HOUSING_TYPES: Record<HousingType, string> = {
+    apartment: t('common.apartment', 'Apartment'),
+    house: t('common.house', 'House'),
+    room: t('common.room', 'Room'),
+    studio: t('common.studio', 'Studio'),
+  };
+
+  const getBudgetText = (user: UserProfile) => {
+    const min = getSafeNumber(user.budget?.min);
+    const max = getSafeNumber(user.budget?.max);
+
+    if (!min && !max) return t('profile.budgetNotSpecified');
+
+    return `${min.toLocaleString()} – ${max.toLocaleString()} ${t('common.currency', 'грн')}`;
+  };
+
+  const getHousingStatusText = (
+    status?: 'looking' | 'has_flat' | null,
+    housing?: HousingDetails | null
+  ) => {
+    if (housing?.listing) return t('profile.housingStatus.hasFlat');
+    if (status === 'has_flat') return t('profile.housingStatus.hasFlatNoDetails');
+
+    return t('profile.housingStatus.looking');
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -190,24 +192,24 @@ const PublicProfileView: React.FC<PublicProfileViewProps> = ({
 
   const compatItems = [
     {
-      label: 'Режим дня',
+      label: t('profile.compatLabels.schedule'),
       value: compatData?.schedule ?? user.compatibility?.schedule ?? 0,
-      description: 'Наскільки збігається графік сну, навчання або роботи.',
+      description: t('profile.compatDescs.schedule'),
     },
     {
-      label: 'Охайність',
+      label: t('profile.compatLabels.cleanliness'),
       value: compatData?.cleanliness ?? user.compatibility?.cleanliness ?? 0,
-      description: 'Наскільки людині важливі порядок і чистота вдома.',
+      description: t('profile.compatDescs.cleanliness'),
     },
     {
-      label: 'Шумність',
+      label: t('profile.compatLabels.noise'),
       value: compatData?.noise ?? user.compatibility?.noise ?? 0,
-      description: 'Рівень комфорту щодо шуму, гостей і активності вдома.',
+      description: t('profile.compatDescs.noise'),
     },
     {
-      label: 'Соціальність',
+      label: t('profile.compatLabels.social'),
       value: compatData?.social ?? user.compatibility?.social ?? 0,
-      description: 'Наскільки людина любить спілкування або приватність.',
+      description: t('profile.compatDescs.social'),
     },
   ];
 
@@ -236,7 +238,7 @@ const PublicProfileView: React.FC<PublicProfileViewProps> = ({
     return (
       <div className="public-profile-page">
         <div className="public-profile-card public-profile-loading">
-          Завантаження профілю...
+          {t('profile.loading')}
         </div>
       </div>
     );
@@ -250,7 +252,7 @@ const PublicProfileView: React.FC<PublicProfileViewProps> = ({
           className="public-profile-back-btn"
           onClick={onClose}
         >
-          ← Повернутися
+          {t('profile.return')}
         </button>
 
         <section className="public-profile-hero">
@@ -263,7 +265,7 @@ const PublicProfileView: React.FC<PublicProfileViewProps> = ({
           </div>
 
           <div className="public-profile-hero-info">
-            <span className="public-profile-kicker">Public roommate profile</span>
+            <span className="public-profile-kicker">{t('profile.kicker')}</span>
 
             <h1>
               {user.name}, {user.age}
@@ -272,29 +274,29 @@ const PublicProfileView: React.FC<PublicProfileViewProps> = ({
             <div className="public-profile-meta-grid">
               <span>💸 {getBudgetText(user)}</span>
               <span>🏠 {getHousingStatusText(housingStatus, fetchedHousing)}</span>
-              <span>🔒 Email доступний тільки після match</span>
-              <span>🔒 Телефон доступний тільки після match</span>
+              <span>🔒 {t('profile.lockEmail', 'Email доступний тільки після match')}</span>
+              <span>🔒 {t('profile.lockPhone', 'Телефон доступний тільки після match')}</span>
             </div>
           </div>
         </section>
 
         <section className="public-profile-section public-profile-bio-section">
           <div className="public-profile-section-head">
-            <h2>Про мене</h2>
-            <p>Короткий опис, який користувач заповнює у своєму профілі.</p>
+            <h2>{t('profile.aboutMe')}</h2>
+            <p>{t('profile.aboutMeSub')}</p>
           </div>
 
           <div className="public-profile-text-box">
             {user.bio?.trim()
               ? user.bio
-              : 'Користувач ще не додав опис про себе. Після заповнення профілю тут буде коротка інформація про характер, стиль життя, навчання/роботу та очікування від співмешканця.'}
+              : t('profile.noBio')}
           </div>
         </section>
 
         <section className="public-profile-grid-two">
           <div className="public-profile-info-card">
-            <h3>Бажані райони</h3>
-            <p>Райони, у яких користувач готовий шукати житло.</p>
+            <h3>{t('profile.districts')}</h3>
+            <p>{t('profile.districtsSub')}</p>
 
             <div className="public-profile-tags">
               {user.districts.length > 0 ? (
@@ -304,14 +306,14 @@ const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   </span>
                 ))
               ) : (
-                <span className="public-profile-empty">Не вказано</span>
+                <span className="public-profile-empty">{t('profile.notSpecified')}</span>
               )}
             </div>
           </div>
 
           <div className="public-profile-info-card">
-            <h3>Що не підходить</h3>
-            <p>Важливі red flags або небажані звички для спільного проживання.</p>
+            <h3>{t('profile.dealbreakers')}</h3>
+            <p>{t('profile.dealbreakersSub')}</p>
 
             <div className="public-profile-tags">
               {dealbreakers.length > 0 ? (
@@ -321,7 +323,7 @@ const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   </span>
                 ))
               ) : (
-                <span className="public-profile-empty">Немає особливих вимог</span>
+                <span className="public-profile-empty">{t('profile.noRequirements')}</span>
               )}
             </div>
           </div>
@@ -329,8 +331,8 @@ const PublicProfileView: React.FC<PublicProfileViewProps> = ({
 
         <section className="public-profile-grid-two">
           <div className="public-profile-info-card">
-            <h3>Мої найкращі якості</h3>
-            <p>Те, що людина вважає своїми плюсами як співмешканець.</p>
+            <h3>{t('profile.qualities')}</h3>
+            <p>{t('profile.qualitiesSub')}</p>
 
             <div className="public-profile-tags">
               {qualities.length > 0 ? (
@@ -340,14 +342,14 @@ const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   </span>
                 ))
               ) : (
-                <span className="public-profile-empty">Поки не заповнено</span>
+                <span className="public-profile-empty">{t('profile.notFilled')}</span>
               )}
             </div>
           </div>
 
           <div className="public-profile-info-card">
-            <h3>Мої red flags</h3>
-            <p>Риси або звички, про які краще знати наперед.</p>
+            <h3>{t('profile.myRedFlags')}</h3>
+            <p>{t('profile.myRedFlagsSub')}</p>
 
             <div className="public-profile-tags">
               {blockedTraits.length > 0 ? (
@@ -357,7 +359,7 @@ const PublicProfileView: React.FC<PublicProfileViewProps> = ({
                   </span>
                 ))
               ) : (
-                <span className="public-profile-empty">Поки не заповнено</span>
+                <span className="public-profile-empty">{t('profile.notFilled')}</span>
               )}
             </div>
           </div>
@@ -365,8 +367,8 @@ const PublicProfileView: React.FC<PublicProfileViewProps> = ({
 
         <section className="public-profile-section">
           <div className="public-profile-section-head">
-            <h2>Характеристики сумісності</h2>
-            <p>Ці параметри допомагають зрозуміти, наскільки комфортно буде жити разом.</p>
+            <h2>{t('profile.compatibility')}</h2>
+            <p>{t('profile.compatibilitySub')}</p>
           </div>
 
           <div className="public-profile-compat-grid">
@@ -392,8 +394,8 @@ const PublicProfileView: React.FC<PublicProfileViewProps> = ({
 
         <section className="public-profile-section">
           <div className="public-profile-section-head">
-            <h2>Домашні тварини</h2>
-            <p>Важливо для людей з алергією або для тих, хто не готовий жити з тваринами.</p>
+            <h2>{t('profile.pets')}</h2>
+            <p>{t('profile.petsSub')}</p>
           </div>
 
           {hasPet ? (
@@ -409,28 +411,27 @@ const PublicProfileView: React.FC<PublicProfileViewProps> = ({
               )}
 
               <div>
-                <h3>{profileExtraData?.pet_name || user.petName || 'Домашній улюбленець'}</h3>
-                <span>{profileExtraData?.pet_type || user.petType || 'Тип тварини не вказано'}</span>
+                <h3>{profileExtraData?.pet_name || user.petName || t('profile.petPlaceholder')}</h3>
+                <span>{profileExtraData?.pet_type || user.petType || t('profile.petTypeNotSpecified')}</span>
                 <p>
                   {profileExtraData?.pet_description ||
                     user.petDescription ||
-                    'Опис тварини ще не додано.'}
+                    t('profile.petNoDescription')}
                 </p>
               </div>
             </div>
           ) : (
             <div className="public-profile-text-box">
-              Без домашніх тварин.
+              {t('profile.noPets')}
             </div>
           )}
         </section>
 
         <section className="public-profile-section">
           <div className="public-profile-section-head">
-            <h2>Житло</h2>
+            <h2>{t('profile.housing')}</h2>
             <p>
-              Якщо користувач має житло, тут показуються фото, район, ціна та адреса.
-              Точна адреса відкривається тільки після взаємного match.
+              {t('profile.housingSub')}
             </p>
           </div>
 
@@ -450,8 +451,8 @@ const PublicProfileView: React.FC<PublicProfileViewProps> = ({
 
                 <div className="public-profile-housing-price">
                   {fetchedHousing.listing.price
-                    ? `${fetchedHousing.listing.price.toLocaleString()} грн`
-                    : 'Ціну не вказано'}
+                    ? `${fetchedHousing.listing.price.toLocaleString()} ${t('common.currency', 'грн')}`
+                    : t('profile.housingPriceNotSpecified', 'Ціну не вказано')}
                 </div>
               </div>
 
@@ -487,30 +488,30 @@ const PublicProfileView: React.FC<PublicProfileViewProps> = ({
 
               <div className="public-profile-housing-details">
                 <div>
-                  <strong>Район</strong>
-                  <span>{fetchedHousing.listing.district || 'Не вказано'}</span>
+                  <strong>{t('common.districts')}</strong>
+                  <span>{fetchedHousing.listing.district || t('profile.notSpecified')}</span>
                 </div>
 
                 <div>
-                  <strong>Кімнати</strong>
-                  <span>{fetchedHousing.listing.rooms ?? 'Не вказано'}</span>
+                  <strong>{t('profile.housingRooms', 'Кімнати')}</strong>
+                  <span>{fetchedHousing.listing.rooms ?? t('profile.notSpecified')}</span>
                 </div>
 
                 <div>
-                  <strong>Площа</strong>
+                  <strong>{t('profile.housingArea', 'Площа')}</strong>
                   <span>
                     {fetchedHousing.listing.area
                       ? `${fetchedHousing.listing.area} м²`
-                      : 'Не вказано'}
+                      : t('profile.notSpecified')}
                   </span>
                 </div>
 
                 <div>
-                  <strong>Комунальні</strong>
+                  <strong>{t('profile.housingUtilities', 'Комунальні')}</strong>
                   <span>
                     {fetchedHousing.listing.utilities
-                      ? `${fetchedHousing.listing.utilities.toLocaleString()} грн`
-                      : 'Не вказано'}
+                      ? `${fetchedHousing.listing.utilities.toLocaleString()} ${t('common.currency', 'грн')}`
+                      : t('profile.notSpecified')}
                   </span>
                 </div>
               </div>
@@ -518,17 +519,17 @@ const PublicProfileView: React.FC<PublicProfileViewProps> = ({
               <div className="public-profile-address-box">
                 {fetchedHousing.canViewExactAddress ? (
                   <>
-                    <strong>✅ Точна адреса</strong>
-                    <p>{fetchedHousing.listing.exact_address || 'Точну адресу не вказано.'}</p>
+                    <strong>✅ {t('profile.exactAddress', 'Точна адреса')}</strong>
+                    <p>{fetchedHousing.listing.exact_address || t('profile.exactAddressNotSpecified', 'Точну адресу не вказано.')}</p>
                   </>
                 ) : (
                   <>
-                    <strong>📍 Приблизна адреса</strong>
+                    <strong>📍 {t('profile.approximateAddress', 'Приблизна адреса')}</strong>
                     <p>
                       {fetchedHousing.listing.approximate_address ||
-                        'Приблизну адресу ще не вказано.'}
+                        t('profile.approximateAddressNotSpecified', 'Приблизну адресу ще не вказано.')}
                     </p>
-                    <small>🔒 Точна адреса буде доступна тільки після взаємного match.</small>
+                    <small>🔒 {t('profile.addressLockSub', 'Точна адреса буде доступна тільки після взаємного match.')}</small>
                   </>
                 )}
               </div>
@@ -541,7 +542,7 @@ const PublicProfileView: React.FC<PublicProfileViewProps> = ({
 
               {fetchedHousing.listing.rules && (
                 <div className="public-profile-text-box">
-                  <strong>Правила проживання:</strong>
+                  <strong>{t('profile.housingRules', 'Правила проживання:')}</strong>
                   <br />
                   {fetchedHousing.listing.rules}
                 </div>
@@ -549,11 +550,9 @@ const PublicProfileView: React.FC<PublicProfileViewProps> = ({
             </div>
           ) : (
             <div className="public-profile-no-housing-card">
-              <h3>🏠 Користувач ще не додав житло</h3>
+              <h3>{t('profile.noHousingTitle')}</h3>
               <p>
-                Зараз цей профіль виглядає як людина, яка шукає житло для спільної оренди.
-                Якщо користувач додасть квартиру у своєму профілі, тут з’являться фото, район,
-                ціна, опис і правила проживання.
+                {t('profile.noHousingSub')}
               </p>
             </div>
           )}
@@ -565,7 +564,7 @@ const PublicProfileView: React.FC<PublicProfileViewProps> = ({
             className="public-profile-like-btn"
             onClick={onLike}
           >
-            💖 Поставити лайк
+            {t('profile.likeBtn')}
           </button>
         )}
       </div>
@@ -574,3 +573,4 @@ const PublicProfileView: React.FC<PublicProfileViewProps> = ({
 };
 
 export default PublicProfileView;
+

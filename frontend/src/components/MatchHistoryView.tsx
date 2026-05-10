@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { UserProfile } from '../data/types';
 import { useTranslation } from 'react-i18next';
-import UserAvatar from './UserAvatar';
 import './MatchHistoryView.css';
 
 interface MatchHistoryViewProps {
@@ -59,10 +58,10 @@ const MatchHistoryView: React.FC<MatchHistoryViewProps> = ({
                     <div className="mh-grid">
                         {matchedProfiles.map(user => (
                             <div key={user.id} className="mh-user-card">
-                                <UserAvatar 
-                                    src={user.avatarUrl} 
-                                    name={user.name} 
-                                    className="mh-avatar" 
+                                <img
+                                    src={user.avatarUrl || '/img/Bohdan.png'}
+                                    alt={user.name}
+                                    className="mh-avatar"
                                 />
                                 <h3 className="mh-user-name">{user.name}</h3>
                                 <p className="mh-user-district">

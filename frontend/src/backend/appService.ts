@@ -36,7 +36,7 @@ const defaultProfile: MyProfileData = {
   name: 'User',
   age: 19,
   bio: '',
-  avatarUrl: '',
+  avatarUrl: '/img/Bohdan.png',
 };
 
 const DEFAULT_COMPATIBILITY = {
@@ -328,7 +328,8 @@ export const appService = {
           avatarUrl:
             getSafeProfilePhotos(myProfile)[0] ||
             myProfile.avatar_url ||
-            '',        }
+            '/img/Bohdan.png',
+        }
       : defaultProfile;
 
     const myUserProfile = myProfile ? mapProfileToUser(myProfile) : null;

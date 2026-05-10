@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { motion, PanInfo, useMotionValue, useTransform } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { UserProfile } from '../data/types';
-import UserPlaceholderImage from './UserPlaceholderImage';
 import './SwipeCard.css';
 
 interface ExtendedUserProfile extends UserProfile {
@@ -21,7 +20,6 @@ const clampPercent = (value: number) => {
 export const SwipeCard: React.FC<Props> = ({ user, onSwipe }) => {
   const { t } = useTranslation();
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
-  const [imageError, setImageError] = useState(false);
 
   const getMatchLabel = (score: number) => {
     if (score >= 85) return t('matches.labels.perfect', 'PERFECT');
@@ -41,13 +39,12 @@ export const SwipeCard: React.FC<Props> = ({ user, onSwipe }) => {
     const list = [
       ...(user.profilePhotos ?? []),
       user.avatarUrl,
-    ].filter(p => p && typeof p === 'string' && !p.includes('Bohdan.png'));
+    ].filter(Boolean);
 
-    return Array.from(new Set(list));
+    return Array.from(new Set(list.length > 0 ? list : ['/img/Bohdan.png']));
   }, [user.profilePhotos, user.avatarUrl]);
 
-  const hasPhotos = photos.length > 0 && !imageError;
-  const activePhoto = photos[activePhotoIndex];
+  const activePhoto = photos[activePhotoIndex] || '/img/Bohdan.png';
 
   const showPreviousPhoto = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -93,18 +90,13 @@ export const SwipeCard: React.FC<Props> = ({ user, onSwipe }) => {
       transition={{ duration: 0.45, ease: [0.34, 1.56, 0.64, 1] }}
     >
       <div className="swipe-card">
-        {hasPhotos ? (
-          <img
-            src={activePhoto}
-            alt={user.name}
-            className="card-image"
-            onError={() => setImageError(true)}
-          />
-        ) : (
-          <UserPlaceholderImage name={user.name} />
-        )}
+        <img
+          src={activePhoto}
+          alt={user.name}
+          className="card-image"
+        />
 
-        {photos.length > 1 && !imageError && (
+        {photos.length > 1 && (
           <>
             <button
               type="button"

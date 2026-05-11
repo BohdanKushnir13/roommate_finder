@@ -1,5 +1,7 @@
 import { TFunction } from 'i18next';
 import { UserProfile } from '../data/types';
+import { supabase } from '../lib/supabaseClient';
+
 
 export interface CompatibilityBreakdownItem {
   key: 'district' | 'budget' | 'lifestyle' | 'dealbreakers' | 'pets';
@@ -544,3 +546,27 @@ export const sortUsersByCompatibility = (
 };
 
 
+
+export const getLikedUsers = async (userId: string) => {
+  const { data, error } = await supabase
+    .from('likes')
+    .select(`
+      liked_id,
+      profiles:liked_id (
+        id,
+        name,
+        age,
+        avatarUrl,
+        bio,
+        districts
+      )
+    `)
+    .eq('liker_id', userId);
+
+  if (error) {
+    console.error('Error loading liked users:', error);
+    return [];
+  }
+
+  return data.map((item: any) => item.profiles);
+};

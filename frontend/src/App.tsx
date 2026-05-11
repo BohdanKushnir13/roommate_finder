@@ -295,12 +295,13 @@ const getMatchDetails = (
 
 function App() {
   const { t, i18n } = useTranslation();
+  
 
   const [view, setView] = useState<View>(() => getSavedView());
   const [tab, setTab] = useState<AppTab>(() => getSavedTab());
   const [authChecking, setAuthChecking] = useState(true);
   const [isTransitioning, setIsTransitioning] = useState(false);
-
+const [likedUsers, setLikedUsers] = useState<UserProfile[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
   const [chats, setChats] = useState<ChatThread[]>([]);
@@ -388,6 +389,39 @@ function App() {
     document.body.setAttribute('data-theme', saved);
     document.body.classList.toggle('light', saved === 'light');
   }, []);
+
+
+  useEffect(() => {
+  const loadLikedUsers = async () => {
+    if (!currentAuthUserId) return;
+
+    const { data, error } = await supabase
+      .from('likes')
+      .select(`
+        liked_id,
+        profiles:liked_id (
+          id,
+          name,
+          age,
+          avatarUrl,
+          bio,
+          districts
+        )
+      `)
+      .eq('liker_id', currentAuthUserId);
+
+    if (!error) {
+      setLikedUsers(data?.map((x: any) => x.profiles) || []);
+    }
+  };
+
+  loadLikedUsers();
+}, [currentAuthUserId]);
+
+
+
+
+
 
   useEffect(() => {
     const handlePopState = () => {
@@ -1553,56 +1587,83 @@ function App() {
           )}
 
           {view === 'app' && tab === 'search' && (
-            <div className="search-view">
-              <input
-                className="search-big-input"
-                placeholder={t('search.placeholder')}
+  <div className="search-view">
+    <input
+      className="search-big-input"
+      placeholder={t('search.placeholder')}
+      // TODO: можна підключити search state тут
+    />
+
+    <div className="search-results">
+      {allUsers?.length > 0 ? (
+        allUsers.map((user) => {
+          const isMatched = matches?.includes(user.id);
+
+          const handleChatClick = (e: React.MouseEvent) => {
+            e.stopPropagation();
+
+            if (!isMatched) {
+              alert(t('search.notMatched'));
+              return;
+            }
+
+            setInitialChatUserId(user.id);
+            setTab('chats');
+            setView('app');
+          };
+
+          const handleProfileClick = () => {
+            handleOpenPublicProfile(user);
+          };
+
+          return (
+            <div
+              key={user.id}
+              className="search-result-item"
+              onClick={handleProfileClick}
+              style={{ cursor: 'pointer' }}
+            >
+              <img
+                src={user.avatarUrl || '/img/default-avatar.png'}
+                alt={user.name}
+                className="search-avatar"
               />
 
-              <div className="search-results">
-                {allUsers.map((user) => (
-                  <div
-                    key={user.id}
-                    className="search-result-item"
-                    onClick={() => handleOpenPublicProfile(user)}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <img
-                      src={user.avatarUrl}
-                      alt={user.name}
-                      className="search-avatar"
-                    />
+              <div className="search-info">
+                <div className="search-name">
+                  {user.name}, {user.age}
+                </div>
 
-                    <div>
-                      <div className="search-name">
-                        {user.name}, {user.age}
-                      </div>
-
-                      <div className="search-district">
-                        {user.districts[0] || t('common.districtNotSpecified')}
-                      </div>
-                    </div>
-
-                    <button
-                      className={"search-msg-btn" + (matches.includes(user.id) ? ' matched' : '')}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (matches.includes(user.id)) {
-                          setInitialChatUserId(user.id);
-                          setTab('chats');
-                        } else {
-                          alert(t('search.notMatched'));
-                        }
-                      }}
-                      title={matches.includes(user.id) ? t('search.goToChat') : t('search.notMatched')}
-                    >
-                      💬
-                    </button>
-                  </div>
-                ))}
+                <div className="search-district">
+                  {user.districts?.length > 0
+                    ? user.districts[0]
+                    : t('common.districtNotSpecified')}
+                </div>
               </div>
+
+              <button
+                type="button"
+                className={`search-msg-btn ${isMatched ? 'matched' : ''}`}
+                onClick={handleChatClick}
+                title={
+                  isMatched
+                    ? t('search.goToChat')
+                    : t('search.notMatched')
+                }
+              >
+                💬
+              </button>
             </div>
-          )}
+          );
+        })
+      ) : (
+        <div className="search-empty">
+          {t('search.noResults', 'No users found')}
+        </div>
+      )}
+    </div>
+  </div>
+)}
 
           {view === 'app' && tab === 'map' && (
             <div className="map-fullscreen">

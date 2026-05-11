@@ -471,106 +471,124 @@
 
 /* LIGHT THEME */
 
-body.light .about-pro-tabs,
-body.light .about-pro-hero,
-body.light .about-pro-mission,
-body.light .about-pro-team-card,
-body.light .about-pro-faq,
-body.light .support-pro-card,
-body.light .support-pro-form-card {
+body[data-theme="light"] .about-pro-tabs,
+body[data-theme="light"] .about-pro-hero,
+body[data-theme="light"] .about-pro-mission,
+body[data-theme="light"] .about-pro-team-card,
+body[data-theme="light"] .about-pro-faq,
+body[data-theme="light"] .support-pro-card,
+body[data-theme="light"] .support-pro-form-card {
   background: #ffffff;
   border-color: rgba(20, 184, 166, 0.16);
   box-shadow: 0 8px 28px rgba(20, 184, 166, 0.08);
 }
 
-body.light .about-pro-kicker {
+body[data-theme="light"] .about-pro-kicker {
   color: #0d9488;
 }
 
-body.light .about-pro-hero h1 {
+body[data-theme="light"] .about-pro-hero h1 {
   background: linear-gradient(135deg, #0d9488, #06b6d4);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
-body.light .about-pro-hero p,
-body.light .about-pro-mission p,
-body.light .about-pro-team-card p,
-body.light .about-pro-faq p,
-body.light .support-pro-card p,
-body.light .support-pro-form-card p {
+body[data-theme="light"] .about-pro-hero p,
+body[data-theme="light"] .about-pro-mission p,
+body[data-theme="light"] .about-pro-team-card p,
+body[data-theme="light"] .about-pro-faq p,
+body[data-theme="light"] .support-pro-card p,
+body[data-theme="light"] .support-pro-form-card p {
   color: #64748b;
 }
 
-body.light .about-pro-section-head h2,
-body.light .about-pro-mission h2,
-body.light .about-pro-team-card h3,
-body.light .about-pro-faq summary,
-body.light .support-pro-card h3,
-body.light .support-pro-form-card h2 {
+body[data-theme="light"] .about-pro-section-head h2,
+body[data-theme="light"] .about-pro-mission h2,
+body[data-theme="light"] .about-pro-team-card h3,
+body[data-theme="light"] .about-pro-faq summary,
+body[data-theme="light"] .support-pro-card h3,
+body[data-theme="light"] .support-pro-form-card h2 {
   color: #0f172a;
 }
 
-body.light .about-pro-stats div {
+body[data-theme="light"] .about-pro-stats div {
   background: rgba(20, 184, 166, 0.06);
   border-color: rgba(20, 184, 166, 0.14);
 }
 
-body.light .about-pro-stats strong {
+body[data-theme="light"] .about-pro-stats strong {
   color: #0f172a;
 }
 
-body.light .about-pro-tab {
+body[data-theme="light"] .about-pro-tab {
   color: #64748b;
 }
 
-body.light .about-pro-tab:hover {
+body[data-theme="light"] .about-pro-tab:hover {
   color: #0d9488;
   background: rgba(20, 184, 166, 0.08);
 }
 
-body.light .about-pro-tab.active {
+body[data-theme="light"] .about-pro-tab.active {
   background: linear-gradient(135deg, #14b8a6, #0d9488);
   color: white;
 }
 
-body.light .about-pro-mission-icon,
-body.light .support-pro-icon {
+body[data-theme="light"] .about-pro-mission-icon,
+body[data-theme="light"] .support-pro-icon {
   background: rgba(20, 184, 166, 0.1);
 }
 
-body.light .about-pro-team-card span {
+body[data-theme="light"] .about-pro-team-card span {
   color: #0d9488;
 }
 
-body.light .support-pro-card button,
-body.light .support-pro-card a {
+body[data-theme="light"] .support-pro-card button,
+body[data-theme="light"] .support-pro-card a {
   background: rgba(20, 184, 166, 0.08);
   border-color: rgba(20, 184, 166, 0.24);
   color: #0d9488;
 }
 
-body.light .support-pro-card button:hover,
-body.light .support-pro-card a:hover {
+body[data-theme="light"] .support-pro-card button:hover,
+body[data-theme="light"] .support-pro-card a:hover {
   background: rgba(20, 184, 166, 0.14);
 }
 
-body.light .support-pro-form input,
-body.light .support-pro-form textarea {
+body[data-theme="light"] .support-pro-form input,
+body[data-theme="light"] .support-pro-form textarea {
   background: #ffffff;
   border-color: rgba(20, 184, 166, 0.2);
   color: #0f172a;
 }
 
-body.light .support-pro-form input:focus,
-body.light .support-pro-form textarea:focus {
+body[data-theme="light"] .support-pro-form input:focus,
+body[data-theme="light"] .support-pro-form textarea:focus {
   border-color: #0d9488;
   box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.12);
 }
 
-body.light .support-pro-form button {
+body[data-theme="light"] .support-pro-form button {
   background: linear-gradient(135deg, #14b8a6, #0d9488);
+}
+
+body[data-theme="light"] .about-pro-page {
+  color: #0f172a;
+}
+
+body[data-theme="light"] .about-pro-tabs {
+  background: rgba(240, 253, 250, 0.95);
+  border-color: rgba(20, 184, 166, 0.2);
+}
+
+body[data-theme="light"] .about-pro-team-card:hover {
+  border-color: rgba(20, 184, 166, 0.4);
+  box-shadow: 0 18px 44px rgba(20, 184, 166, 0.12);
+}
+
+body[data-theme="light"] .support-pro-card:hover {
+  border-color: rgba(20, 184, 166, 0.35);
 }
 
 /* RESPONSIVE */

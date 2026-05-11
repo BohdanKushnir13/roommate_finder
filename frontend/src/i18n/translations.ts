@@ -405,6 +405,8 @@ export const resources = {
       },
       search: {
         placeholder: '🔍 Search by name...',
+        notMatched: 'You are not matched with this person yet. Like them in the swipe section first!',
+        goToChat: 'Open chat',
       },
       common: {
         districts: 'Districts',
@@ -829,6 +831,8 @@ export const resources = {
       },
       search: {
         placeholder: '🔍 Пошук за іменем...',
+        notMatched: 'Ви ще не у метчі з цією людиною. Спочатку лайкніть їх у розділі свайпів!',
+        goToChat: 'Відкрити чат',
       },
       common: {
         districts: 'Райони',

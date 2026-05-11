@@ -629,6 +629,23 @@ body.light .chat-room-name {
   }
 }
 
+/* ── MOBILE THREAD OPEN — працює при будь-якій ширині ── */
+.chat-layout.mobile-thread-open .chat-input-row {
+  position: fixed;
+  bottom: 100px;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  background: rgba(15, 23, 42, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+body.light .chat-layout.mobile-thread-open .chat-input-row {
+  background: rgba(255, 255, 255, 0.96);
+}
+
 @media (max-width: 760px) {
   .chat-layout {
     grid-template-columns: 1fr;
@@ -636,6 +653,7 @@ body.light .chat-room-name {
 
   .chat-list-col {
     display: flex;
+    padding-bottom: 100px;
   }
 
   .chat-right-col {
@@ -648,27 +666,49 @@ body.light .chat-room-name {
 
   .chat-layout.mobile-thread-open .chat-right-col {
     display: flex;
+    padding-bottom: 160px;
   }
 
   .chat-bubble {
     max-width: 82%;
   }
-
-  .chat-back-btn {
-    display: flex;
-  }
 }
-/* Кнопка "назад" в чаті (тільки мобільна) */
+
+/* Кнопка "назад" — завжди прихована, з'являється тільки коли відкритий тред */
 .chat-back-btn {
   display: none;
   align-items: center;
   justify-content: center;
-  background: none;
-  border: none;
-  color: var(--text-primary);
-  font-size: 1.4rem;
-  cursor: pointer;
-  padding: 4px 10px 4px 0;
-  margin-right: 4px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
+  background: rgba(148, 163, 184, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 12px;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background 0.15s;
+  padding: 0;
+}
+
+/* Показуємо коли є клас mobile-thread-open (незалежно від ширини) */
+.mobile-thread-open .chat-back-btn {
+  display: flex;
+}
+
+.chat-back-btn:hover,
+.chat-back-btn:active {
+  background: rgba(148, 163, 184, 0.28);
+}
+
+/* light theme */
+body.light .chat-back-btn {
+  background: rgba(0, 0, 0, 0.06);
+  border-color: rgba(0, 0, 0, 0.12);
+  color: #0f172a;
+}
+
+body.light .chat-back-btn:hover,
+body.light .chat-back-btn:active {
+  background: rgba(0, 0, 0, 0.1);
 }

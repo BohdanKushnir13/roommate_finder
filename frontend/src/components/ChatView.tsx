@@ -6,6 +6,7 @@ import './ChatView.css';
 interface Props {
   threads: ChatThread[];
   users: UserProfile[];
+  initialUserId?: string | null;
   onSendMessage: (userId: string, text: string) => void;
   onlineUsers: string[];
   onReadMessages: (threadId: string) => void;
@@ -37,6 +38,7 @@ const getSafeDate = (date: Date | string) => {
 const ChatView: React.FC<Props> = ({
   threads,
   users,
+  initialUserId,
   onSendMessage,
   onlineUsers = [],
   onReadMessages,
@@ -45,10 +47,17 @@ const ChatView: React.FC<Props> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const [activeThread, setActiveThread] = useState<string | null>(
-    threads[0]?.userId ?? null
+    initialUserId ?? threads[0]?.userId ?? null
   );
 
-  const [mobileShowThread, setMobileShowThread] = useState(false);
+  useEffect(() => {
+    if (initialUserId) {
+      setActiveThread(initialUserId);
+      setMobileShowThread(true);
+    }
+  }, [initialUserId]);
+
+  const [mobileShowThread, setMobileShowThread] = useState(!!initialUserId);
   const [input, setInput] = useState('');
   const [contextMenuMsgId, setContextMenuMsgId] = useState<string | null>(null);
   const [searchValue, setSearchValue] = useState('');
@@ -133,13 +142,13 @@ const ChatView: React.FC<Props> = ({
   }, [activeThread, activeMessages.length, onReadMessages]);
 
   useEffect(() => {
-    if (!activeThread && threads.length > 0) {
+    if (!activeThread && threads.length > 0 && !initialUserId) {
       setActiveThread(threads[0].userId);
     }
     if (activeThread && !threads.some(thread => thread.userId === activeThread)) {
-      setActiveThread(threads[0]?.userId ?? null);
+      setActiveThread(initialUserId ?? threads[0]?.userId ?? null);
     }
-  }, [threads, activeThread]);
+  }, [threads, activeThread, initialUserId]);
 
   const handleSend = () => {
     if (!input.trim() || !activeThread) return;
@@ -252,7 +261,11 @@ const ChatView: React.FC<Props> = ({
         {activeThread && activeUser ? (
           <>
             <div className="chat-room-header">
-              <button className="chat-back-btn" onClick={() => setMobileShowThread(false)}>←</button>
+              <button className="chat-back-btn" aria-label="Назад до чатів" onClick={() => setMobileShowThread(false)}>
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M11 14L6 9L11 4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </button>
               <img src={activeUser.avatarUrl || '/img/Bohdan.png'} alt={activeUser.name} className="chat-room-avatar" onClick={() => onOpenProfile(activeUser)} style={{ cursor: 'pointer' }} />
               <div>
                 <div className="chat-room-name">{activeUser.name}, {activeUser.age}</div>

@@ -5,6 +5,7 @@ import {
   Eye,
   Heart,
   Loader2,
+  MessageCircle,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ interface MatchesViewProps {
   onOpenProfile: (user: UserProfile) => void;
   onAccept: (userId: string) => Promise<void>;
   onReject: (userId: string) => Promise<void>;
+  onOpenChat?: (userId: string) => void;
 }
 
 interface LikeRow {
@@ -53,6 +55,7 @@ const MatchesView: React.FC<MatchesViewProps> = ({
   onOpenProfile,
   onAccept,
   onReject,
+  onOpenChat,
 }) => {
   const { t, i18n } = useTranslation();
   const [pendingLikes, setPendingLikes] = useState<LikeRow[]>([]);
@@ -372,6 +375,18 @@ const MatchesView: React.FC<MatchesViewProps> = ({
                       <Check size={24} />
                     )}
                   </button>
+
+                  {onOpenChat && (
+                    <button
+                      type="button"
+                      className="matches-action-btn matches-chat-btn"
+                      onClick={() => onOpenChat(user.id)}
+                      disabled={isProcessing}
+                      title={t('matches.writeBtn', '💬 Write')}
+                    >
+                      <MessageCircle size={21} />
+                    </button>
+                  )}
                 </div>
               </article>
             );
@@ -383,4 +398,3 @@ const MatchesView: React.FC<MatchesViewProps> = ({
 };
 
 export default MatchesView;
-

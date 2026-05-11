@@ -471,3 +471,18 @@ body.light .matches-avatar {
     padding: 38px 22px;
   }
 }
+.matches-chat-btn {
+  color: #ffffff;
+  background: linear-gradient(135deg, #14b8a6, #0d9488);
+  box-shadow: 0 10px 24px rgba(20, 184, 166, 0.28);
+}
+
+.matches-chat-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #0d9488, #0f766e);
+  transform: translateY(-2px);
+}
+
+body[data-theme="light"] .matches-chat-btn {
+  background: linear-gradient(135deg, #14b8a6, #0d9488);
+  color: white;
+}

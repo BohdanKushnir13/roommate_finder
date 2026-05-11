@@ -3387,3 +3387,27 @@ body.light .about-extra-row {
     border-radius: 16px;
   }
 }
+/* ── pref-range зелений у light темі ── */
+body.light .pref-range::-webkit-slider-runnable-track,
+body[data-theme="light"] .pref-range::-webkit-slider-runnable-track {
+  background: rgba(20, 184, 166, 0.18);
+}
+body.light .pref-range::-webkit-slider-thumb,
+body[data-theme="light"] .pref-range::-webkit-slider-thumb,
+body.light .compat-range::-webkit-slider-thumb,
+body[data-theme="light"] .compat-range::-webkit-slider-thumb {
+  background: #14b8a6 !important;
+  box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.2) !important;
+  border-color: white !important;
+}
+body.light .pref-range::-moz-range-track,
+body[data-theme="light"] .pref-range::-moz-range-track {
+  background: rgba(20, 184, 166, 0.18);
+}
+body.light .pref-range::-moz-range-thumb,
+body[data-theme="light"] .pref-range::-moz-range-thumb,
+body.light .compat-range::-moz-range-thumb,
+body[data-theme="light"] .compat-range::-moz-range-thumb {
+  background: #14b8a6 !important;
+  border-color: white !important;
+}

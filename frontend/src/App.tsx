@@ -305,6 +305,7 @@ function App() {
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
   const [chats, setChats] = useState<ChatThread[]>([]);
   const [matches, setMatches] = useState<string[]>([]);
+  const [initialChatUserId, setInitialChatUserId] = useState<string | null>(null);
   const [chatIdsByUser, setChatIdsByUser] = useState<Record<string, string>>({});
   const [pendingLikesCount, setPendingLikesCount] = useState<number>(0);
 
@@ -378,7 +379,15 @@ function App() {
   useEffect(() => {
     localStorage.setItem('roommate_theme', isLight ? 'light' : 'dark');
     document.body.classList.toggle('light', isLight);
+    document.body.setAttribute('data-theme', isLight ? 'light' : 'dark');
   }, [isLight]);
+
+  // Set data-theme on initial load
+  useEffect(() => {
+    const saved = localStorage.getItem('roommate_theme') || 'dark';
+    document.body.setAttribute('data-theme', saved);
+    document.body.classList.toggle('light', saved === 'light');
+  }, []);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -697,6 +706,8 @@ function App() {
   }, []);
 
   const goHome = () => {
+    setShowMatchHistory(false);
+
     if (hasPendingEmailVerification()) {
       setView('login');
       return;
@@ -867,7 +878,10 @@ function App() {
               <div className="topbar-logo-glow" />
 
               <div className="topbar-logo-core">
-                <div className="topbar-logo-dot" />
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z" fill="white" fillOpacity="0.9"/>
+                  <path d="M9 21V12h6v9" fill="white" fillOpacity="0.6"/>
+                </svg>
               </div>
             </div>
 
@@ -1028,8 +1042,11 @@ function App() {
           {showMatchHistory && view !== 'reset-password' && view !== 'welcome' && view !== 'email-change-confirm' && (
             <div
               style={{
-                position: 'absolute',
-                inset: 0,
+                position: 'fixed',
+                top: 88,
+                left: 0,
+                right: 0,
+                bottom: 0,
                 zIndex: 100,
                 overflowY: 'auto',
                 backgroundColor: isLight ? '#f8f9fa' : '#0f172a',
@@ -1042,6 +1059,7 @@ function App() {
                 onOpenChat={(userId) => {
                   setShowMatchHistory(false);
                   setView('app');
+                  setInitialChatUserId(userId);
                   setTab('chats');
                   handleOpenChatWith(userId);
                 }}
@@ -1262,7 +1280,7 @@ function App() {
 
                 <button
                   type="button"
-                  className="settings-pro-card settings-pro-danger"
+                  className="settings-pro-card settings-pro-card-wide settings-pro-danger"
                   onClick={handleLogout}
                 >
                   <div className="settings-pro-icon danger">
@@ -1401,8 +1419,8 @@ function App() {
                       <SwipeCard
                         key={currentUser.id}
                         user={currentUser}
-                        onSwipe={handleSwipe}
-                      />
+                        onViewProfile={() => handleOpenPublicProfile(currentUser)}
+                                />
                     </div>
 
                     <SwipeButtons
@@ -1481,10 +1499,10 @@ function App() {
 
           {view === 'app' && tab === 'chats' && (
             <ChatView
+              key={initialChatUserId ?? 'default'}
               threads={chats}
               users={allUsers}
-              swipeUsers={users}
-              onSwipe={handleSwipe}
+              initialUserId={initialChatUserId}
               onSendMessage={handleSendMessage}
               onlineUsers={onlineUsers}
               onOpenProfile={handleOpenPublicProfile}
@@ -1508,6 +1526,10 @@ function App() {
               currentUserId={currentAuthUserId!}
               allUsers={allUsers}
               onOpenProfile={handleOpenPublicProfile}
+              onOpenChat={(userId) => {
+                setInitialChatUserId(userId);
+                setTab('chats');
+              }}
               onAccept={async (userId) => {
                 if (currentAuthUserId) {
                   await appService.likeUser(currentAuthUserId, userId);
@@ -1562,11 +1584,17 @@ function App() {
                     </div>
 
                     <button
-                      className="search-msg-btn"
+                      className={"search-msg-btn" + (matches.includes(user.id) ? ' matched' : '')}
                       onClick={(e) => {
                         e.stopPropagation();
-                        setTab('chats');
+                        if (matches.includes(user.id)) {
+                          setInitialChatUserId(user.id);
+                          setTab('chats');
+                        } else {
+                          alert(t('search.notMatched'));
+                        }
                       }}
+                      title={matches.includes(user.id) ? t('search.goToChat') : t('search.notMatched')}
                     >
                       💬
                     </button>

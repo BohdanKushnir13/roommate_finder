@@ -57,98 +57,91 @@
   display: none;
 }
 
+/* Мобільний overlay всередині картки */
+.card-mobile-overlay {
+  display: none;
+}
+
 @media (max-width: 1099px) {
-  .card-mobile-info {
+  .card-mobile-overlay {
     display: flex;
-    flex-direction: column;
-    gap: 8px;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
     position: absolute;
     bottom: 0;
     left: 0;
     right: 0;
-    padding: 16px;
-    background: linear-gradient(to top, rgba(10,15,30,0.95) 0%, rgba(10,15,30,0.7) 70%, transparent 100%);
+    padding: 40px 16px 16px;
+    background: linear-gradient(to top, rgba(5,10,25,0.92) 0%, rgba(5,10,25,0.6) 60%, transparent 100%);
     border-radius: 0 0 24px 24px;
     z-index: 5;
+    pointer-events: none;
   }
 
-  .card-mobile-header {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .card-mobile-name {
-    font-size: 1.3rem;
-    font-weight: 700;
-    color: white;
-    margin: 0;
-  }
-
-  .card-mobile-bio {
-    font-size: 0.78rem;
-    color: rgba(255,255,255,0.75);
-    margin: 0;
-  }
-
-  .card-mobile-tags {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-
-  .card-mobile-tag {
-    background: rgba(99,102,241,0.35);
-    color: #a5b4fc;
-    font-size: 0.7rem;
-    padding: 3px 10px;
-    border-radius: 20px;
-    border: 1px solid rgba(99,102,241,0.4);
-  }
-
-  .card-mobile-lifestyle {
-    display: flex;
-    gap: 10px;
-    font-size: 1rem;
-  }
-
-  .card-mobile-compat {
+  .card-mobile-overlay-info {
     display: flex;
     flex-direction: column;
     gap: 4px;
+    flex: 1;
+    min-width: 0;
   }
 
-  .card-compat-row {
+  .card-mobile-overlay-name {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: white;
+    margin: 0;
+    line-height: 1.2;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.5);
+  }
+
+  .card-mobile-overlay-bio {
+    font-size: 0.78rem;
+    color: rgba(255,255,255,0.8);
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+  }
+
+  .card-mobile-overlay-tags {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+  }
+
+  .card-mobile-overlay-tag {
+    background: rgba(99,102,241,0.3);
+    color: #c4b5fd;
+    font-size: 0.68rem;
+    padding: 2px 8px;
+    border-radius: 20px;
+    border: 1px solid rgba(99,102,241,0.4);
+    backdrop-filter: blur(4px);
+  }
+
+  .card-mobile-overlay-profile-btn {
+    pointer-events: all;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.25);
+    color: white;
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 0.7rem;
-    color: rgba(255,255,255,0.7);
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s;
   }
 
-  .card-compat-row span:first-child {
-    width: 70px;
-    flex-shrink: 0;
-  }
-
-  .card-compat-row span:last-child {
-    width: 28px;
-    text-align: right;
-    flex-shrink: 0;
-  }
-
-  .card-compat-bar {
-    flex: 1;
-    height: 4px;
-    background: rgba(255,255,255,0.15);
-    border-radius: 4px;
-    overflow: hidden;
-  }
-
-  .card-compat-bar div {
-    height: 100%;
-    background: linear-gradient(90deg, #6366f1, #a78bfa);
-    border-radius: 4px;
+  .card-mobile-overlay-profile-btn:hover {
+    background: rgba(255,255,255,0.25);
   }
 
   /* Ховаємо десктопний card-info на мобільному */

@@ -10,14 +10,15 @@ interface ExtendedUserProfile extends UserProfile {
 
 interface Props {
   user: ExtendedUserProfile;
-  onSwipe: (direction: 'left' | 'right') => void;
+  onSwipe?: (direction: 'left' | 'right') => void;
+  onViewProfile?: () => void;
 }
 
 const clampPercent = (value: number) => {
   return Math.max(0, Math.min(100, Math.round(value)));
 };
 
-export const SwipeCard: React.FC<Props> = ({ user, onSwipe }) => {
+export const SwipeCard: React.FC<Props> = ({ user, onSwipe, onViewProfile }) => {
   const { t } = useTranslation();
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
 
@@ -66,8 +67,8 @@ export const SwipeCard: React.FC<Props> = ({ user, onSwipe }) => {
     _: MouseEvent | TouchEvent | PointerEvent,
     info: PanInfo
   ) => {
-    if (info.offset.x > 100) onSwipe('right');
-    else if (info.offset.x < -100) onSwipe('left');
+    if (info.offset.x > 100) onSwipe?.('right');
+    else if (info.offset.x < -100) onSwipe?.('left');
   };
 
   const matchScore = clampPercent(user.compatibilityScore ?? 0);
@@ -151,8 +152,8 @@ export const SwipeCard: React.FC<Props> = ({ user, onSwipe }) => {
           <div className="card-match-ring" aria-label={t('matches.matchScoreLabel', { score: matchScore })}>
             <svg
               className="card-match-ring-svg"
-              width="92"
-              height="92"
+              width="100%"
+              height="100%"
               viewBox="0 0 92 92"
             >
               <circle
@@ -174,7 +175,7 @@ export const SwipeCard: React.FC<Props> = ({ user, onSwipe }) => {
               />
             </svg>
 
-            <div className="card-match-ring-text">
+            <div className="card-match-ring-content">
               <strong>{matchScore}%</strong>
               <span>{matchLabel}</span>
             </div>
@@ -203,6 +204,34 @@ export const SwipeCard: React.FC<Props> = ({ user, onSwipe }) => {
               <span className="tag">{t('common.districtNotSpecified')}</span>
             )}
           </div>
+        </div>
+
+        {/* Mobile overlay — shown only on mobile */}
+        <div className="card-mobile-overlay">
+          <div className="card-mobile-overlay-info">
+            <h2 className="card-mobile-overlay-name">{user.name}, {user.age}</h2>
+            {user.bio && (
+              <p className="card-mobile-overlay-bio">{user.bio}</p>
+            )}
+            <div className="card-mobile-overlay-tags">
+              {user.districts.slice(0, 2).map(d => (
+                <span key={d} className="card-mobile-overlay-tag">{d}</span>
+              ))}
+            </div>
+          </div>
+          {onViewProfile && (
+            <button
+              type="button"
+              className="card-mobile-overlay-profile-btn"
+              onClick={(e) => { e.stopPropagation(); onViewProfile(); }}
+              aria-label="View profile"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="8" r="4"/>
+                <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+              </svg>
+            </button>
+          )}
         </div>
       </div>
     </motion.div>

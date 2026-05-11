@@ -442,3 +442,132 @@
     flex-direction: column;
   }
 }
+/* ══════════════════════════════════════════
+   LIGHT THEME
+   ══════════════════════════════════════════ */
+
+body[data-theme="light"] .public-profile-card {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(20, 184, 166, 0.16);
+  box-shadow: 0 24px 70px rgba(20, 184, 166, 0.1);
+}
+
+body[data-theme="light"] .public-profile-back-btn {
+  background: rgba(240, 253, 250, 0.9);
+  border-color: rgba(20, 184, 166, 0.2);
+  color: #0d9488;
+}
+
+body[data-theme="light"] .public-profile-back-btn:hover {
+  background: rgba(20, 184, 166, 0.1);
+}
+
+body[data-theme="light"] .public-profile-hero {
+  background:
+    radial-gradient(circle at 15% 0%, rgba(20, 184, 166, 0.12), transparent 38%),
+    rgba(240, 253, 250, 0.7);
+  border-color: rgba(20, 184, 166, 0.18);
+}
+
+body[data-theme="light"] .public-profile-kicker {
+  color: #0d9488;
+}
+
+body[data-theme="light"] .public-profile-avatar {
+  border-color: rgba(20, 184, 166, 0.7);
+}
+
+body[data-theme="light"] .public-profile-hero h1 {
+  color: #0f172a;
+}
+
+body[data-theme="light"] .public-profile-meta-grid span {
+  background: rgba(20, 184, 166, 0.07);
+  border-color: rgba(20, 184, 166, 0.18);
+  color: #475569;
+}
+
+body[data-theme="light"] .public-profile-text-box {
+  background: rgba(240, 253, 250, 0.8);
+  border-color: rgba(20, 184, 166, 0.15);
+  color: #0f172a;
+}
+
+body[data-theme="light"] .public-profile-info-card {
+  background: rgba(240, 253, 250, 0.7);
+  border-color: rgba(20, 184, 166, 0.15);
+}
+
+body[data-theme="light"] .public-profile-info-card h3 {
+  color: #0f172a;
+}
+
+body[data-theme="light"] .public-profile-section-head h2 {
+  color: #0f172a;
+}
+
+body[data-theme="light"] .public-profile-tag.good,
+body[data-theme="light"] .public-profile-tag.quality {
+  background: rgba(20, 184, 166, 0.12);
+  color: #0d9488;
+  border-color: rgba(20, 184, 166, 0.3);
+}
+
+body[data-theme="light"] .public-profile-tag.bad,
+body[data-theme="light"] .public-profile-tag.warning {
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.28);
+}
+
+body[data-theme="light"] .public-profile-compat-card {
+  background: rgba(240, 253, 250, 0.7);
+  border-color: rgba(20, 184, 166, 0.15) !important;
+}
+
+body[data-theme="light"] .public-profile-compat-card span {
+  color: #0f172a;
+}
+
+body[data-theme="light"] .public-profile-pet-card {
+  background: rgba(240, 253, 250, 0.7);
+  border-color: rgba(20, 184, 166, 0.15);
+}
+
+body[data-theme="light"] .public-profile-pet-card span {
+  color: #0d9488;
+}
+
+body[data-theme="light"] .public-profile-pet-placeholder {
+  background: rgba(20, 184, 166, 0.1);
+}
+
+body[data-theme="light"] .public-profile-housing-card,
+body[data-theme="light"] .public-profile-no-housing-card {
+  background: rgba(240, 253, 250, 0.7);
+  border-color: rgba(20, 184, 166, 0.15);
+}
+
+body[data-theme="light"] .public-profile-housing-type {
+  color: #0d9488;
+}
+
+body[data-theme="light"] .public-profile-housing-price {
+  background: rgba(20, 184, 166, 0.1);
+  color: #0d9488;
+}
+
+body[data-theme="light"] .public-profile-housing-details div {
+  background: rgba(240, 253, 250, 0.9);
+  border-color: rgba(20, 184, 166, 0.12);
+}
+
+body[data-theme="light"] .public-profile-address-box {
+  background: rgba(20, 184, 166, 0.07);
+  border-color: rgba(20, 184, 166, 0.2);
+}
+
+body[data-theme="light"] .public-profile-like-btn {
+  background: linear-gradient(135deg, #14b8a6, #0d9488);
+  box-shadow: 0 16px 34px rgba(20, 184, 166, 0.26);
+}

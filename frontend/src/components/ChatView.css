@@ -1,20 +1,82 @@
+/* ============================================================
+   ChatView.css  —  Production-ready responsive layout
+   ============================================================
+   Architecture:
+   • Desktop: 3-column grid, full viewport height, zero page scroll
+   • Tablet:  2-column grid (no profile panel)
+   • Mobile:  single-column, slides between list ↔ chat
+   • Nav bar: a CSS variable --nav-h controls reserved bottom space
+             so the floating navigation never overlaps chat content
+   ============================================================ */
+
+/* ── Global nav-height token ──────────────────────────────────
+   Set this to match your actual BottomNav height.
+   If your nav component sets it via JS you can remove this default. */
+:root {
+  --nav-h: 80px;        /* height of the floating bottom nav        */
+  --nav-gap: 12px;      /* extra breathing room above the nav       */
+  --safe-bottom: env(safe-area-inset-bottom, 0px); /* iPhone notch */
+  --sidenav-w: 80px;    /* width of the left vertical nav sidebar   */
+}
+
+/* ── Prevent any outer scroll on html/body ───────────────────
+   The chat layout owns the full viewport; nothing outside it
+   should ever scroll. This does NOT affect inner scrollable
+   regions (.chat-threads, .chat-messages, .chat-profile-col). */
+html, body {
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;   /* kill the outer document scroll everywhere */
+  margin: 0;
+  padding: 0;
+}
+
+/* ── Box-sizing reset scoped to layout ───────────────────────── */
 .chat-layout,
 .chat-layout * {
   box-sizing: border-box;
 }
 
+/* ============================================================
+   ROOT LAYOUT
+   ============================================================ */
 .chat-layout {
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr) 360px;
+  grid-template-rows: 1fr;          /* single row that fills parent  */
+
+  /* Fill exactly the space between top of screen and bottom nav.
+     calc() lets the layout know "the nav owns the bottom N px". */
   width: 100%;
-  height: 100%;
-  max-height: 100%;
-  overflow: hidden;
+  height: 100dvh;                   /* dvh = recalcs when kb appears */
+  max-height: 100dvh;
+  overflow: hidden;                 /* no outer scroll, ever         */
   background: var(--bg-base);
+
+  /* Ensure the grid never exceeds the viewport —
+     critical on desktop when content might push height out. */
+  position: fixed;      /* pins layout to viewport, immune to body reflow */
+  top: 0;
+  left: var(--sidenav-w);   /* leave room for the left vertical sidebar nav */
+  right: 0;
+  bottom: 0;
 }
 
-/* LEFT CHAT LIST */
+/* On mobile we reserve space at the bottom for the nav bar.
+   The grid itself shrinks; columns fill the remaining height. */
+@media (max-width: 760px) {
+  .chat-layout {
+    /* On mobile the nav is at the bottom, not the side — reset left */
+    left: 0;
+    bottom: calc(var(--nav-h) + var(--nav-gap) + var(--safe-bottom));
+    height: auto;
+    max-height: none;
+  }
+}
 
+/* ============================================================
+   LEFT SIDEBAR — CHAT LIST
+   ============================================================ */
 .chat-list-col {
   min-height: 0;
   background:
@@ -81,11 +143,15 @@
   box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.14);
 }
 
+/* Scrollable thread list */
 .chat-threads {
-  flex: 1;
+  flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 6px 10px 16px;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 .chat-thread-item {
@@ -99,7 +165,7 @@
   background: transparent;
   text-align: left;
   cursor: pointer;
-  transition: 0.2s ease;
+  transition: background 0.2s ease, border-color 0.2s ease;
 }
 
 .chat-thread-item:hover {
@@ -194,8 +260,9 @@
   text-overflow: ellipsis;
 }
 
-/* CENTER CHAT */
-
+/* ============================================================
+   CENTER — CHAT ROOM
+   ============================================================ */
 .chat-right-col {
   min-width: 0;
   min-height: 0;
@@ -209,6 +276,7 @@
 
 .chat-room-header {
   height: 76px;
+  min-height: 76px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -237,22 +305,22 @@
   font-weight: 800;
 }
 
-.chat-room-status.is-online {
-  color: #34d399;
-}
+.chat-room-status.is-online  { color: #34d399; }
+.chat-room-status.is-offline { color: var(--text-muted); }
 
-.chat-room-status.is-offline {
-  color: var(--text-muted);
-}
-
+/* ── Messages area ──
+   flex: 1 1 0 + min-height: 0 = shrinks properly, never pushes input out */
 .chat-messages {
-  flex: 1;
+  flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 24px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 .chat-date-separator {
@@ -340,6 +408,10 @@
   box-shadow: 0 10px 24px rgba(239, 68, 68, 0.28);
 }
 
+/* ── Input row ──
+   Always in normal flow at the bottom of the flex column.
+   Never fixed. Never overlapped by nav because the grid height
+   is already reduced by --nav-h on mobile. */
 .chat-input-row {
   flex-shrink: 0;
   display: flex;
@@ -348,6 +420,8 @@
   padding: 16px 20px;
   background: rgba(15, 23, 42, 0.86);
   border-top: 1px solid rgba(148, 163, 184, 0.14);
+  position: relative;
+  z-index: 2;
 }
 
 .chat-input {
@@ -370,6 +444,7 @@
 .chat-send-btn {
   width: 46px;
   height: 46px;
+  flex-shrink: 0;
   border: none;
   border-radius: 16px;
   background: linear-gradient(135deg, #4f46e5, #7c3aed);
@@ -378,11 +453,11 @@
   cursor: pointer;
   font-weight: 950;
   box-shadow: 0 12px 24px rgba(79, 70, 229, 0.28);
+  transition: transform 0.15s ease;
 }
 
-.chat-send-btn:hover {
-  transform: translateY(-1px);
-}
+.chat-send-btn:hover  { transform: translateY(-1px); }
+.chat-send-btn:active { transform: translateY(0); }
 
 .chat-empty {
   flex: 1;
@@ -393,25 +468,46 @@
   font-size: 0.95rem;
 }
 
-/* RIGHT PROFILE PANEL */
-
+/* ============================================================
+   RIGHT — PROFILE PANEL
+   ============================================================ */
 .chat-profile-col {
+  /* Must have explicit height context so overflow-y: auto works */
   height: 100%;
-  max-height: 100%;
   min-height: 0;
+  max-height: 100%;
   background:
     linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(2, 6, 23, 0.96));
   border-left: 1px solid rgba(148, 163, 184, 0.16);
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 18px;
+  padding: 16px 14px;   /* slightly tighter padding for narrow column */
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  /* Scrollbar styling so it blends with dark bg */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.2) transparent;
+}
+
+.chat-profile-col::-webkit-scrollbar {
+  width: 4px;
+}
+.chat-profile-col::-webkit-scrollbar-track {
+  background: transparent;
+}
+.chat-profile-col::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.2);
+  border-radius: 999px;
 }
 
 .chat-profile-card {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding-bottom: 20px;
+  gap: 12px;
+  padding-bottom: 16px;
+  /* Ensure card fills column width without overflow */
+  width: 100%;
+  min-width: 0;
 }
 
 .chat-profile-hero {
@@ -558,11 +654,36 @@
   text-align: center;
 }
 
-/* LIGHT THEME */
-
-body.light .chat-layout {
-  background: #f0fdfa;
+/* ── Back button ── */
+.chat-back-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  background: rgba(148, 163, 184, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 12px;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background 0.15s;
+  padding: 0;
 }
+
+.mobile-thread-open .chat-back-btn {
+  display: flex;
+}
+
+.chat-back-btn:hover,
+.chat-back-btn:active {
+  background: rgba(148, 163, 184, 0.28);
+}
+
+/* ============================================================
+   LIGHT THEME
+   ============================================================ */
+body.light .chat-layout    { background: #f0fdfa; }
 
 body.light .chat-list-col,
 body.light .chat-room-header,
@@ -572,9 +693,7 @@ body.light .chat-profile-col {
   border-color: rgba(20, 184, 166, 0.16);
 }
 
-body.light .chat-right-col {
-  background: #f0fdfa;
-}
+body.light .chat-right-col { background: #f0fdfa; }
 
 body.light .chat-thread-item:hover,
 body.light .chat-thread-item.active {
@@ -617,91 +736,6 @@ body.light .chat-room-name {
   color: #0f172a;
 }
 
-/* RESPONSIVE */
-
-@media (max-width: 1280px) {
-  .chat-layout {
-    grid-template-columns: 300px minmax(0, 1fr);
-  }
-
-  .chat-profile-col {
-    display: none;
-  }
-}
-
-/* ── MOBILE THREAD OPEN — працює при будь-якій ширині ── */
-.chat-layout.mobile-thread-open .chat-input-row {
-  position: fixed;
-  bottom: 100px;
-  left: 0;
-  right: 0;
-  z-index: 20;
-  background: rgba(15, 23, 42, 0.96);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-top: 1px solid rgba(148, 163, 184, 0.14);
-}
-
-body.light .chat-layout.mobile-thread-open .chat-input-row {
-  background: rgba(255, 255, 255, 0.96);
-}
-
-@media (max-width: 760px) {
-  .chat-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .chat-list-col {
-    display: flex;
-    padding-bottom: 100px;
-  }
-
-  .chat-right-col {
-    display: none;
-  }
-
-  .chat-layout.mobile-thread-open .chat-list-col {
-    display: none;
-  }
-
-  .chat-layout.mobile-thread-open .chat-right-col {
-    display: flex;
-    padding-bottom: 160px;
-  }
-
-  .chat-bubble {
-    max-width: 82%;
-  }
-}
-
-/* Кнопка "назад" — завжди прихована, з'являється тільки коли відкритий тред */
-.chat-back-btn {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  flex-shrink: 0;
-  background: rgba(148, 163, 184, 0.12);
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  border-radius: 12px;
-  color: var(--text-primary);
-  cursor: pointer;
-  transition: background 0.15s;
-  padding: 0;
-}
-
-/* Показуємо коли є клас mobile-thread-open (незалежно від ширини) */
-.mobile-thread-open .chat-back-btn {
-  display: flex;
-}
-
-.chat-back-btn:hover,
-.chat-back-btn:active {
-  background: rgba(148, 163, 184, 0.28);
-}
-
-/* light theme */
 body.light .chat-back-btn {
   background: rgba(0, 0, 0, 0.06);
   border-color: rgba(0, 0, 0, 0.12);
@@ -711,4 +745,92 @@ body.light .chat-back-btn {
 body.light .chat-back-btn:hover,
 body.light .chat-back-btn:active {
   background: rgba(0, 0, 0, 0.1);
+}
+
+/* ============================================================
+   RESPONSIVE BREAKPOINTS
+   ============================================================ */
+
+/* ── Ultrawide (1600px+) ── */
+@media (min-width: 1600px) {
+  .chat-layout {
+    grid-template-columns: 340px minmax(0, 1fr) 400px;
+  }
+}
+
+/* ── Tablet landscape / small laptop (1024px–1280px) ── */
+@media (max-width: 1280px) {
+  .chat-layout {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+  .chat-profile-col { display: none; }
+}
+
+/* ── Tablet portrait (760px–1024px) ── */
+@media (max-width: 1024px) {
+  .chat-layout {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+  .chat-list-header { padding: 18px 14px 12px; }
+  .chat-list-header h2 { font-size: 1.15rem; }
+}
+
+/* ============================================================
+   MOBILE (≤ 760px)
+   Single column. Height = viewport minus the bottom nav bar.
+   Input row stays in normal flow — never fixed, never overlapped.
+   ============================================================ */
+@media (max-width: 760px) {
+  .chat-layout {
+    grid-template-columns: 1fr;
+    /* On mobile nav is at bottom, side nav disappears — reset left */
+    left: 0;
+    bottom: calc(var(--nav-h) + var(--nav-gap) + var(--safe-bottom));
+    top: 0;
+    height: auto;   /* auto because top+bottom pins define the height */
+    max-height: none;
+  }
+
+  /* Show the thread list by default */
+  .chat-list-col {
+    display: flex;
+  }
+
+  /* Hide chat room until a thread is opened */
+  .chat-right-col {
+    display: none;
+  }
+
+  /* Thread open: hide list, show chat */
+  .chat-layout.mobile-thread-open .chat-list-col {
+    display: none;
+  }
+
+  .chat-layout.mobile-thread-open .chat-right-col {
+    display: flex;
+    /* height fills exactly what the parent grid gives — no hacks */
+  }
+
+  /* Wider bubbles on small screens */
+  .chat-bubble {
+    max-width: 82%;
+  }
+
+  /* Prevent iOS input-tap zoom (font-size < 16px triggers browser zoom) */
+  .chat-search,
+  .chat-input {
+    font-size: 1rem;
+  }
+
+  /* Tighter padding on small screens */
+  .chat-messages    { padding: 16px 14px; }
+  .chat-room-header { padding: 12px 16px; }
+  .chat-input-row   { padding: 12px 14px; }
+}
+
+/* ── Very small phones (≤ 380px) ── */
+@media (max-width: 380px) {
+  .chat-bubble   { max-width: 90%; }
+  .thread-avatar { width: 40px; height: 40px; }
+  .chat-send-btn { width: 42px; height: 42px; }
 }

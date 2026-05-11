@@ -243,23 +243,21 @@ export const profileService = {
     return data;
   },
 
-  async updateProfile(profileData: any) {
-    const user = await getCurrentUser();
+ async updateProfile(profileData: any) {
+  const user = await getCurrentUser();
 
-    const { error } = await supabase
-      .from('profiles')
-      .upsert(
-        {
-          id: user.id,
-          ...profileData,
-        },
-        {
-          onConflict: 'id',
-        }
-      );
+  const { error } = await supabase
+    .from('profiles')
+    .update({
+      ...profileData,
+    })
+    .eq('id', user.id);
 
-    if (error) throw error;
-  },
+  if (error) {
+    console.error('Profile update error:', error);
+    throw error;
+  }
+},
 
   async updateDistricts(districts: string[]) {
     const user = await getCurrentUser();

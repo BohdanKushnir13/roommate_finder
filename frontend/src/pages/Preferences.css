@@ -945,11 +945,13 @@ body.light .dual-range::-moz-range-thumb {
   width: 100%;
 }
 
-.basic-main-layout {
-  display: grid;
-  grid-template-columns: 240px 1fr;
-  gap: 52px;
-  align-items: start;
+@media (min-width: 641px) {
+  .basic-main-layout {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: 52px;
+    align-items: start;
+  }
 }
 
 .profile-photo-column {
@@ -1160,12 +1162,14 @@ body.light .dual-range::-moz-range-thumb {
   width: 100% !important;
 }
 
-.basic-main-layout {
-  display: grid !important;
-  grid-template-columns: 240px minmax(0, 1fr) !important;
-  gap: 52px !important;
-  align-items: start !important;
-  width: 100% !important;
+@media (min-width: 641px) {
+  .basic-main-layout {
+    display: grid !important;
+    grid-template-columns: 240px minmax(0, 1fr) !important;
+    gap: 52px !important;
+    align-items: start !important;
+    width: 100% !important;
+  }
 }
 
 /* фото */
@@ -1343,11 +1347,11 @@ body.light .dual-range::-moz-range-thumb {
   color: var(--text-muted);
   line-height: 1.5;
   margin-bottom: 12px;
-  max-width: 240px;
+  max-width: 100%;
 }
 
 .profile-photo-main {
-  width: 220px;
+  width: 100%;
   height: 260px;
   border-radius: 24px;
   overflow: hidden;
@@ -1358,6 +1362,7 @@ body.light .dual-range::-moz-range-thumb {
   justify-content: center;
   color: #94a3b8;
   font-size: 3rem;
+  box-sizing: border-box;
 }
 
 .profile-photo-main img {
@@ -1424,11 +1429,12 @@ body.light .dual-range::-moz-range-thumb {
 
 .profile-photo-main-wrap {
   position: relative;
-  width: 220px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .profile-photo-main {
-  width: 220px;
+  width: 100%;
   height: 270px;
   border: none;
   border-radius: 24px;
@@ -1436,6 +1442,7 @@ body.light .dual-range::-moz-range-thumb {
   background: rgba(15, 23, 42, 0.72);
   cursor: pointer;
   padding: 0;
+  box-sizing: border-box;
 }
 
 .profile-photo-main img {
@@ -1476,7 +1483,7 @@ body.light .dual-range::-moz-range-thumb {
   display: flex;
   gap: 10px;
   margin-top: 14px;
-  max-width: 240px;
+  max-width: 100%;
   overflow-x: auto;
   padding: 4px 4px 10px;
 }
@@ -1677,32 +1684,36 @@ textarea:not(:disabled) {
   padding: 52px 64px !important;
 }
 
-.basic-main-layout {
-  grid-template-columns: 300px minmax(0, 1fr) !important;
-  gap: 72px !important;
+@media (min-width: 641px) {
+  .basic-main-layout {
+    grid-template-columns: 300px minmax(0, 1fr) !important;
+    gap: 72px !important;
+  }
 }
 
-.profile-photo-main-wrap {
-  width: 270px !important;
-}
+@media (min-width: 641px) {
+  .profile-photo-main-wrap {
+    width: 270px !important;
+  }
 
-.profile-photo-main {
-  width: 270px !important;
-  height: 340px !important;
-  border-radius: 28px !important;
-}
+  .profile-photo-main {
+    width: 270px !important;
+    height: 340px !important;
+    border-radius: 28px !important;
+  }
 
-.basic-avatar-btn {
-  width: 270px !important;
-}
+  .basic-avatar-btn {
+    width: 270px !important;
+  }
 
-.profile-photos-strip {
-  max-width: 290px !important;
-}
+  .profile-photos-strip {
+    max-width: 290px !important;
+  }
 
-.profile-photo-thumb {
-  width: 70px !important;
-  height: 70px !important;
+  .profile-photo-thumb {
+    width: 70px !important;
+    height: 70px !important;
+  }
 }
 
 .basic-grid {
@@ -2394,7 +2405,7 @@ textarea:not(:disabled) {
 
 @media (max-width: 640px) {
   .pref-wrapper {
-    padding: 20px 12px 110px;
+    padding: 20px 12px calc(var(--nav-h) + 40px) !important;
   }
 
   .pref-card {
@@ -2427,11 +2438,13 @@ textarea:not(:disabled) {
     font-size: 0.9rem;
   }
 }
-.basic-main-layout {
-  display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
-  gap: 40px;
-  width: 100%;
+@media (min-width: 641px) {
+  .basic-main-layout {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 40px;
+    width: 100%;
+  }
 }
 
 /* критично важливо */
@@ -2461,7 +2474,7 @@ textarea:not(:disabled) {
   box-sizing: border-box;
 }
 .profile-photo-column {
-  max-width: 340px;
+  max-width: 100%;
   width: 100%;
 }
 
@@ -2514,19 +2527,21 @@ textarea:not(:disabled) {
   box-sizing: border-box;
 }
 
-.basic-main-layout {
-  display: grid !important;
-  grid-template-columns: 300px minmax(0, 1fr) !important;
-  gap: 40px !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  overflow: hidden;
-  box-sizing: border-box;
+@media (min-width: 641px) {
+  .basic-main-layout {
+    display: grid !important;
+    grid-template-columns: 300px minmax(0, 1fr) !important;
+    gap: 40px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
 }
 
 .profile-photo-column {
   width: 100% !important;
-  max-width: 300px !important;
+  max-width: 100% !important;
   min-width: 0 !important;
 }
 
@@ -2598,27 +2613,48 @@ textarea:not(:disabled) {
 }
 
 /* MOBILE */
-@media (max-width: 640px) {
+@media (max-width: 1100px) {
+  .pref-wrapper,
   .pref-wrapper-full {
-    padding-left: 12px;
-    padding-right: 12px;
+    padding: 12px 8px 50px !important;
   }
 
+  .pref-card,
   .pref-card-full {
-    padding: 22px 16px !important;
-    border-radius: 24px !important;
+    padding: 5px 5px !important;
+    border-radius: 20px !important;
+    max-width: 100% !important;
   }
 
   .profile-tabs {
     grid-template-columns: 1fr !important;
   }
 
-  .profile-photo-main-wrap {
-    max-width: 100%;
+  /* як About.css — всі елементи фото на повну ширину */
+  .basic-main-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 24px !important;
+  }
+
+  .profile-photo-column,
+  .profile-photo-main-wrap,
+  .profile-photo-main,
+  .basic-avatar-btn,
+  .avatar-upload-btn.basic-avatar-btn,
+  .profile-photos-strip {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
   }
 
   .profile-photo-main {
-    max-width: 100%;
+    height: 260px !important;
+    border-radius: 18px !important;
+  }
+
+  .profile-grid.basic-grid {
+    grid-template-columns: 1fr !important;
   }
 }
 /* =====================================================
@@ -3411,3 +3447,180 @@ body[data-theme="light"] .compat-range::-moz-range-thumb {
   background: #14b8a6 !important;
   border-color: white !important;
 }
+/* =========================================================
+   PROFILE COMPLETION TRACKER
+   ========================================================= */
+
+.profile-incomplete-banner {
+  background-color: rgba(250, 204, 21, 0.08);
+  border: 1px solid rgba(250, 204, 21, 0.3);
+  border-radius: 20px;
+  padding: 24px;
+  margin-bottom: 32px;
+  animation: bannerSlideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+@keyframes bannerSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.profile-incomplete-banner h3 {
+  margin: 0 0 6px;
+  color: #facc15;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.profile-incomplete-banner p {
+  margin: 0 0 20px;
+  color: #94a3b8;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.completion-checklist {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.checklist-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  background: rgba(15, 23, 42, 0.5);
+  border: 1px solid rgba(148, 163, 184, 0.1);
+  border-radius: 14px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #f8fafc;
+  transition: all 0.3s ease;
+}
+
+.checklist-item.done {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.25);
+  opacity: 0.65;
+}
+
+.checklist-item.done .icon {
+  filter: drop-shadow(0 0 4px rgba(16, 185, 129, 0.4));
+}
+
+.checklist-item .icon {
+  font-size: 1.1rem;
+  min-width: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 768px) {
+  .completion-checklist {
+    grid-template-columns: 1fr;
+  }
+  
+  .pref-wrapper, 
+  .pref-wrapper-full {
+    padding-bottom: calc(var(--nav-h) + 40px) !important;
+  }
+}
+
+
+/* =========================================================
+   PROFILE COMPLETION TRACKER
+   ========================================================= */
+
+.profile-incomplete-banner {
+  background-color: rgba(250, 204, 21, 0.08);
+  border: 1px solid rgba(250, 204, 21, 0.3);
+  border-radius: 20px;
+  padding: 24px;
+  margin-bottom: 32px;
+  animation: bannerSlideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+@keyframes bannerSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.profile-incomplete-banner h3 {
+  margin: 0 0 6px;
+  color: #facc15;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.profile-incomplete-banner p {
+  margin: 0 0 20px;
+  color: #94a3b8;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.completion-checklist {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.checklist-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  background: rgba(15, 23, 42, 0.5);
+  border: 1px solid rgba(148, 163, 184, 0.1);
+  border-radius: 14px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #f8fafc;
+  transition: all 0.3s ease;
+}
+
+.checklist-item.done {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.25);
+  opacity: 0.65;
+}
+
+.checklist-item.done .icon {
+  filter: drop-shadow(0 0 4px rgba(16, 185, 129, 0.4));
+}
+
+.checklist-item .icon {
+  font-size: 1.1rem;
+  min-width: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 768px) {
+  .completion-checklist {
+    grid-template-columns: 1fr;
+  }
+  
+  .pref-wrapper, 
+  .pref-wrapper-full {
+    padding-bottom: calc(var(--nav-h) + 40px) !important;
+  }
+}
+

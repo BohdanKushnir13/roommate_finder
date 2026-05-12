@@ -59,7 +59,7 @@ const MatchHistoryView: React.FC<MatchHistoryViewProps> = ({
                         {matchedProfiles.map(user => (
                             <div key={user.id} className="mh-user-card">
                                 <img
-                                    src={user.avatarUrl || '/img/Bohdan.png'}
+                                    src={user.avatarUrl}
                                     alt={user.name}
                                     className="mh-avatar"
                                 />

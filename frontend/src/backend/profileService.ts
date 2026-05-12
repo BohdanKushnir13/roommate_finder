@@ -35,11 +35,12 @@ const MAX_PROFILE_PHOTOS = 10;
 const MAX_PET_PHOTOS = 3;
 
 const DEFAULT_COMPATIBILITY_SETTINGS: CompatibilitySettings = {
-  schedule: 50,
-  cleanliness: 50,
-  noise: 50,
-  social: 50,
+  schedule: 0,
+  cleanliness: 0,
+  noise: 0,
+  social: 0,
 };
+
 
 const getCurrentUser = async () => {
   const { data, error } = await supabase.auth.getUser();

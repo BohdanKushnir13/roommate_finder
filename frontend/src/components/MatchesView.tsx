@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { UserProfile } from '../data/types';
 import { supabase } from '../lib/supabaseClient';
+import { getAvatarColor, getInitials } from '../backend/appService';
 import './MatchesView.css';
 
 interface MatchesViewProps {
@@ -288,7 +289,7 @@ const MatchesView: React.FC<MatchesViewProps> = ({
 
                 <div className="matches-avatar-wrap">
                   <img
-                    src={user.avatarUrl || '/img/Bohdan.png'}
+                    src={user.avatarUrl}
                     alt={user.name}
                     className="matches-avatar"
                   />

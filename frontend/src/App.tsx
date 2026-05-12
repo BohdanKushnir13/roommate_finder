@@ -1,6 +1,6 @@
 /* App.tsx */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   RefreshCw,
@@ -32,7 +32,7 @@ import MobileNav from './components/MobileNav';
 import About from './pages/About';
 import SecurityView from './components/SecurityView';
 import { ChatThread, UserProfile } from './data/types';
-import { appService, MyProfileData } from './backend/appService';
+import { appService, MyProfileData, DEFAULT_AVATAR, getAvatarColor, getInitials } from './backend/appService';
 import PublicProfileView from './components/PublicProfileView';
 import { housingService, HousingDetails } from './backend/housingService';
 import MatchHistoryView from './components/MatchHistoryView';
@@ -58,9 +58,9 @@ type AppTab = 'swipe' | 'chats' | 'search' | 'matches' | 'map';
 
 const DEFAULT_PROFILE: MyProfileData = {
   name: 'User',
-  age: 19,
+  age: 0,
   bio: '',
-  avatarUrl: '/img/Bohdan.png',
+  avatarUrl: DEFAULT_AVATAR,
 };
 
 const PENDING_EMAIL_VERIFICATION_KEY = 'pending_email_verification';
@@ -182,7 +182,7 @@ const getMatchLevelText = (score: number, t: any) => {
 const getDefaultMatchDetails = (user: UserProfile, t: any): CompatibilityDetails => {
   const baseScore = user.compatibilityScore ?? 0;
 
-  const lifestyleAverage = Math.round(
+  const lifestyleScore = Math.round(
     ((user.compatibility?.schedule ?? 50) +
       (user.compatibility?.cleanliness ?? 50) +
       (user.compatibility?.noise ?? 50) +
@@ -192,7 +192,6 @@ const getDefaultMatchDetails = (user: UserProfile, t: any): CompatibilityDetails
 
   const districtScore = user.districts.length > 0 ? Math.max(60, baseScore) : 35;
   const budgetScore = user.budget?.min && user.budget?.max ? Math.max(55, baseScore) : 45;
-  const lifestyleScore = lifestyleAverage;
   const dealbreakerScore = user.dealbreakers.length > 0 ? 75 : 100;
   const petScore = user.hasPet ? 75 : 100;
 
@@ -214,7 +213,7 @@ const getDefaultMatchDetails = (user: UserProfile, t: any): CompatibilityDetails
             currency: t('common.currency', 'грн')
           })
         : t('matches.descriptions.incompleteBudget'),
-      t('matches.descriptions.lifestyleAverage', { diff: lifestyleAverage }),
+      t('matches.descriptions.lifestyleAverage', { diff: 100 - lifestyleScore }),
       user.dealbreakers.length > 0
         ? t('matches.descriptions.conflictOne', { conflict: user.dealbreakers.slice(0, 2).join(', ') })
         : t('matches.reasons.noRedFlags'),
@@ -332,6 +331,16 @@ const [likedUsers, setLikedUsers] = useState<UserProfile[]>([]);
   const [myUserProfile, setMyUserProfile] = useState<UserProfile | null>(null);
   const [onlineUsers, setOnlineUsers] = useState<string[]>([]);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+
+  const isProfileIncomplete = useMemo(() => {
+    if (authChecking || !isLoggedIn || !myUserProfile) return false;
+    
+    const hasAge = (myUserProfile.age && myUserProfile.age > 0);
+    const hasDistricts = myUserProfile.districts && myUserProfile.districts.length > 0;
+    const hasCompatibility = !!myUserProfile.compatibility;
+
+    return !hasAge || !hasDistricts || !hasCompatibility;
+  }, [myUserProfile, authChecking, isLoggedIn]);
 
   const showAppLayout =
     isLoggedIn &&
@@ -598,9 +607,21 @@ const [likedUsers, setLikedUsers] = useState<UserProfile[]>([]);
     setChatIdsByUser(data.chatIdsByUser);
     setPendingLikesCount(data.pendingLikesCount);
 
+    const isIncomplete = (() => {
+      if (!myProfile) return true;
+      const hasAge = (myProfile.age && myProfile.age > 0);
+      const hasDistricts = myProfile.districts && myProfile.districts.length > 0;
+      const hasCompatibility = !!myProfile.compatibility;
+      return !hasAge || !hasDistricts || !hasCompatibility;
+    })();
+
     if (options?.afterLogin) {
       rememberSuccessfulLogin();
-      setView('welcome');
+      if (isIncomplete) {
+        setView('my-profile');
+      } else {
+        setView('welcome');
+      }
       setTab('swipe');
       setIsTransitioning(false);
       return;
@@ -609,18 +630,25 @@ const [likedUsers, setLikedUsers] = useState<UserProfile[]>([]);
     const savedView = getSavedView();
     const savedTab = getSavedTab();
 
-    if (savedView === 'reset-password') {
-      setView('login');
-    } else if (savedView === 'email-change-confirm') {
-      setView('email-change-confirm');
-    } else if (data.isLoggedIn && savedView === 'landing') {
-      setView('app');
-      setTab('swipe');
+    if (data.isLoggedIn) {
+      if (isIncomplete) {
+        if (view !== 'my-profile' && view !== 'settings' && view !== 'security' && view !== 'about') {
+           setView('my-profile');
+        }
+      } else {
+        if (savedView === 'landing' || savedView === 'login') {
+          setView('app');
+          setTab(savedTab);
+        } else if (view === 'my-profile' && (options as any)?.isManualSave) {
+          setView('app');
+        } else {
+          if (view === 'landing') setView(savedView);
+        }
+      }
     } else {
       setView(savedView);
+      setTab(savedTab);
     }
-
-    setTab(savedTab);
   } catch (error) {
     console.error('App data loading error:', error);
 
@@ -639,13 +667,7 @@ const [likedUsers, setLikedUsers] = useState<UserProfile[]>([]);
 };
 
   const refreshAppDataWithoutRedirect = async () => {
-    const currentView = view;
-    const currentTab = tab;
-
     await loadAppData();
-
-    setView(currentView);
-    setTab(currentTab);
   };
 
   useEffect(() => {
@@ -744,6 +766,12 @@ const [likedUsers, setLikedUsers] = useState<UserProfile[]>([]);
 
     if (hasPendingEmailVerification()) {
       setView('login');
+      return;
+    }
+
+    if (isProfileIncomplete && isLoggedIn) {
+      alert('Будь ласка, заповніть профіль, щоб отримати доступ до головної сторінки.');
+      setView('my-profile');
       return;
     }
 
@@ -865,6 +893,17 @@ const [likedUsers, setLikedUsers] = useState<UserProfile[]>([]);
     }
   };
 
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const filteredSearchUsers = useMemo(() => {
+    const query = searchTerm.toLowerCase().trim();
+    if (!query) return allUsers;
+    return allUsers.filter(u => 
+      u.name.toLowerCase().includes(query) || 
+      (u.bio || '').toLowerCase().includes(query)
+    );
+  }, [allUsers, searchTerm]);
+
   const currentUser = users[0];
   const currentMatchDetails = getMatchDetails(myUserProfile, currentUser ?? null, t);
 
@@ -961,9 +1000,12 @@ const [likedUsers, setLikedUsers] = useState<UserProfile[]>([]);
                 </button>
 
                 <div className="topbar-user">
-                  <div className="topbar-user-avatar">
-                    {(myProfileData.name || 'U').trim().charAt(0).toUpperCase()}
-                  </div>
+                  <img 
+                    src={myProfileData.avatarUrl} 
+                    alt={myProfileData.name} 
+                    className="topbar-user-avatar" 
+                    style={{ width: '36px', height: '32px', borderRadius: '50%', objectFit: 'cover' }}
+                  />
 
                   <div className="topbar-user-info">
                     <strong>{myProfileData.name}</strong>
@@ -986,7 +1028,7 @@ const [likedUsers, setLikedUsers] = useState<UserProfile[]>([]);
           </div>
         )}
 
-        {showAppLayout && (
+        {showAppLayout && !isProfileIncomplete && (
           <Sidebar
             active={tab}
             onChange={(newTab) => {
@@ -997,7 +1039,6 @@ const [likedUsers, setLikedUsers] = useState<UserProfile[]>([]);
             matchCount={pendingLikesCount}
           />
         )}
-        {/* ВСТАВИТИ ОСЬ СЮДИ */}
         {view === 'welcome' && (
           <WelcomeScreen
             name={myProfileData?.name || 'User'}
@@ -1025,20 +1066,6 @@ const [likedUsers, setLikedUsers] = useState<UserProfile[]>([]);
           {view === 'email-change-confirm' && (
             <EmailChangeConfirm />
           )}
-
-          {/* {view === 'welcome' && (
-  <WelcomeScreen
-    name={myProfileData.name}
-    matchCount={matches.length}
-    profileCount={allUsers.length}
-    likesCount={pendingLikesCount}
-    onComplete={() => {
-      setView('app');
-      setTab('swipe');
-      setIsTransitioning(false);
-    }}
-  />
-)} */}
 
           {selectedUserForProfile && view !== 'reset-password' && view !== 'welcome' && view !== 'email-change-confirm' && (
             <div
@@ -1165,7 +1192,7 @@ const [likedUsers, setLikedUsers] = useState<UserProfile[]>([]);
                 <div className="settings-pro-user">
                   <div className="settings-pro-avatar">
                     <img
-                      src={myProfileData.avatarUrl || '/img/Bohdan.png'}
+                      src={myProfileData.avatarUrl || DEFAULT_AVATAR}
                       alt={myProfileData.name}
                     />
                   </div>
@@ -1338,7 +1365,7 @@ const [likedUsers, setLikedUsers] = useState<UserProfile[]>([]);
                     <div className="profile-panel-header">
                       <div className="profile-avatar-ring">
                         <img
-                          src={currentUser.avatarUrl}
+                          src={currentUser.avatarUrl || DEFAULT_AVATAR}
                           alt={currentUser.name}
                           className="profile-avatar-thumb"
                         />
@@ -1591,12 +1618,13 @@ const [likedUsers, setLikedUsers] = useState<UserProfile[]>([]);
     <input
       className="search-big-input"
       placeholder={t('search.placeholder')}
-      // TODO: можна підключити search state тут
+      value={searchTerm}
+      onChange={(e) => setSearchTerm(e.target.value)}
     />
 
     <div className="search-results">
-      {allUsers?.length > 0 ? (
-        allUsers.map((user) => {
+      {filteredSearchUsers?.length > 0 ? (
+        filteredSearchUsers.map((user) => {
           const isMatched = matches?.includes(user.id);
 
           const handleChatClick = (e: React.MouseEvent) => {
@@ -1617,19 +1645,19 @@ const [likedUsers, setLikedUsers] = useState<UserProfile[]>([]);
           };
 
           return (
-            <div
-              key={user.id}
-              className="search-result-item"
-              onClick={handleProfileClick}
-              style={{ cursor: 'pointer' }}
-            >
-              <img
-                src={user.avatarUrl || '/img/default-avatar.png'}
-                alt={user.name}
-                className="search-avatar"
-              />
+              <div
+                key={user.id}
+                className="search-result-item"
+                onClick={handleProfileClick}
+                style={{ cursor: 'pointer' }}
+              >
+                <img
+                  src={user.avatarUrl || DEFAULT_AVATAR}
+                  alt={user.name}
+                  className="search-avatar"
+                />
 
-              <div className="search-info">
+                <div className="search-info">
                 <div className="search-name">
                   {user.name}, {user.age}
                 </div>
@@ -1681,6 +1709,11 @@ const [likedUsers, setLikedUsers] = useState<UserProfile[]>([]);
           active={tab}
           view={view}
           onChange={(newTab) => {
+            if (isProfileIncomplete) {
+              alert('Будь ласка, заповніть профіль, щоб отримати доступ до цього розділу.');
+              setView('my-profile');
+              return;
+            }
             setTab(newTab);
             setView('app');
           }}

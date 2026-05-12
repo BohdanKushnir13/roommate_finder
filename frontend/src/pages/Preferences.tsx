@@ -166,11 +166,26 @@ const Preferences: React.FC<PreferencesProps> = ({
   const [allowParties, setAllowParties] = useState(false);
   const [allowWorkFromHome, setAllowWorkFromHome] = useState(true);
   const [compatibility, setCompatibility] = useState({
-    schedule: 50,
-    cleanliness: 50,
-    noise: 50,
-    social: 50,
+    schedule: 0,
+    cleanliness: 0,
+    noise: 0,
+    social: 0,
   });
+
+  const checkStatus = useMemo(() => {
+    const hasBirthDate = birthDate !== '';
+    const hasDistricts = selDistricts.length > 0;
+    const hasChangedCompatibility = Object.values(compatibility).some(v => v > 0);
+    const isIncomplete = !hasBirthDate || !hasDistricts || !hasChangedCompatibility;
+
+    return {
+      hasBirthDate,
+      hasDistricts,
+      hasChangedCompatibility,
+      isIncomplete
+    };
+  }, [birthDate, selDistricts, compatibility]);
+
   const [blockedTraits, setBlockedTraits] = useState<string[]>([]);
   const [avatarUrl, setAvatarUrl] = useState('');
   const [profilePhotos, setProfilePhotos] = useState<ProfilePhoto[]>([]);
@@ -266,7 +281,7 @@ const Preferences: React.FC<PreferencesProps> = ({
       setQualities(profile.profile_qualities?.map((item: any) => item.quality) ?? []);
       setBlockedTraits(profile.profile_blocked_traits?.map((item: any) => item.trait) ?? []);
       const compat = Array.isArray(profile.compatibility_settings) ? profile.compatibility_settings[0] : profile.compatibility_settings;
-      setCompatibility({ schedule: compat?.schedule ?? 50, cleanliness: compat?.cleanliness ?? 50, noise: compat?.noise ?? 50, social: compat?.social ?? 50 });
+      setCompatibility({ schedule: compat?.schedule ?? 0, cleanliness: compat?.cleanliness ?? 0, noise: compat?.noise ?? 0, social: compat?.social ?? 0 });
       const photos = await profileService.getMyProfilePhotos(); setProfilePhotos(photos);
       const mainIdx = photos.findIndex(p => p.photo_url === profile.avatar_url || p.is_main);
       setActivePhotoIndex(mainIdx >= 0 ? mainIdx : 0);
@@ -398,6 +413,27 @@ const Preferences: React.FC<PreferencesProps> = ({
     <div className="pref-wrapper pref-wrapper-full">
       <div className="pref-card pref-card-full" ref={cardRef}>
         <h1 className="pref-title">{t('preferences.title')}</h1>
+
+        {checkStatus.isIncomplete && (
+          <div className="profile-incomplete-banner">
+            <h3>Ваш профіль не заповнений</h3>
+            <p>Виконайте ці 3 кроки:</p>
+            <div className="completion-checklist">
+              <div className={`checklist-item ${checkStatus.hasBirthDate ? 'done' : ''}`}>
+                <span className="icon">{checkStatus.hasBirthDate ? '✅' : '⭕'}</span>
+                Вказати дату народження
+              </div>
+              <div className={`checklist-item ${checkStatus.hasDistricts ? 'done' : ''}`}>
+                <span className="icon">{checkStatus.hasDistricts ? '✅' : '⭕'}</span>
+                Обрати райони
+              </div>
+              <div className={`checklist-item ${checkStatus.hasChangedCompatibility ? 'done' : ''}`}>
+                <span className="icon">{checkStatus.hasChangedCompatibility ? '✅' : '⭕'}</span>
+                Налаштувати сумісність
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="profile-tabs">
           {(['basic', 'about', 'search', 'housing'] as ProfileTab[]).map(tabKey => (

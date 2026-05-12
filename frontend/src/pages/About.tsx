@@ -15,7 +15,7 @@ const team: TeamMember[] = [
   {
     name: 'Bohdan Kushnir',
     role: 'Frontend Engineer',
-    photo: '/img/Bohdan.png',
+    photo: '',
     bio: 'Відповідає за інтерфейс, адаптивність і зручний користувацький досвід.',
   },
   {

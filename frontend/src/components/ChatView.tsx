@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChatThread, UserProfile } from '../data/types';
+import { DEFAULT_AVATAR } from '../backend/appService';
 import './ChatView.css';
 
 interface Props {
@@ -229,7 +230,7 @@ const ChatView: React.FC<Props> = ({
                 }}
               >
                 <div className="thread-avatar-wrap">
-                  <img src={user.avatarUrl || '/img/Bohdan.png'} alt={user.name} className="thread-avatar" />
+                  <img src={user.avatarUrl || DEFAULT_AVATAR} alt={user.name} className="thread-avatar" />
                   {onlineUsers.includes(thread.userId) && <span className="thread-online-dot" />}
                 </div>
 
@@ -266,7 +267,7 @@ const ChatView: React.FC<Props> = ({
                   <path d="M11 14L6 9L11 4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
               </button>
-              <img src={activeUser.avatarUrl || '/img/Bohdan.png'} alt={activeUser.name} className="chat-room-avatar" onClick={() => onOpenProfile(activeUser)} style={{ cursor: 'pointer' }} />
+              <img src={activeUser.avatarUrl || DEFAULT_AVATAR} alt={activeUser.name} className="chat-room-avatar" onClick={() => onOpenProfile(activeUser)} style={{ cursor: 'pointer' }} />
               <div>
                 <div className="chat-room-name">{activeUser.name}, {activeUser.age}</div>
                 <div className={`chat-room-status ${onlineUsers.includes(activeThread) ? 'is-online' : 'is-offline'}`}>
@@ -285,7 +286,7 @@ const ChatView: React.FC<Props> = ({
                     {showDateSeparator && <div className="chat-date-separator">{getDateLabel(message.timestamp)}</div>}
                     <div className={`chat-bubble-wrap ${message.senderId === 'me' ? 'me' : 'them'}`}>
                       {message.senderId !== 'me' && (
-                        <img src={activeUser.avatarUrl || '/img/Bohdan.png'} className="bubble-avatar" alt="" onClick={() => onOpenProfile(activeUser)} style={{ cursor: 'pointer' }} />
+                        <img src={activeUser.avatarUrl || DEFAULT_AVATAR} className="bubble-avatar" alt="" onClick={() => onOpenProfile(activeUser)} style={{ cursor: 'pointer' }} />
                       )}
                       <div className={`chat-bubble ${message.senderId === 'me' ? 'bubble-me' : 'bubble-them'}`} onContextMenu={e => { if (message.senderId === 'me') { e.preventDefault(); setContextMenuMsgId(message.id); } }}>
                         <p>{message.text}</p>
@@ -318,7 +319,7 @@ const ChatView: React.FC<Props> = ({
         {activeUser ? (
           <div className="chat-profile-card">
             <div className="chat-profile-hero">
-              <img src={activeUser.avatarUrl || '/img/Bohdan.png'} alt={activeUser.name} className="chat-profile-avatar" onClick={() => onOpenProfile(activeUser)} style={{ cursor: 'pointer' }} />
+              <img src={activeUser.avatarUrl || DEFAULT_AVATAR} alt={activeUser.name} className="chat-profile-avatar" onClick={() => onOpenProfile(activeUser)} style={{ cursor: 'pointer' }} />
               <div>
                 <h3>{activeUser.name}, {activeUser.age}</h3>
                 <span className={`chat-profile-online ${onlineUsers.includes(activeUser.id) ? 'online' : ''}`}>

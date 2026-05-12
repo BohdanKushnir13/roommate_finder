@@ -8,6 +8,8 @@
 .about-pro-page {
   width: 100%;
   min-height: 100%;
+  height: 100%;
+  overflow-y: auto;
   padding: 42px 28px 90px;
   color: var(--text-primary, #f8fafc);
 }
@@ -609,7 +611,7 @@ body[data-theme="light"] .support-pro-card:hover {
 
 @media (max-width: 760px) {
   .about-pro-page {
-    padding: 24px 14px 120px;
+    padding: 24px 14px 160px;
   }
 
   .about-pro-tabs {

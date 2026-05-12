@@ -32,19 +32,23 @@ export interface AppData {
   pendingLikesCount: number;
 }
 
+// Дефолтна аватарка — фото Богдана
+export const DEFAULT_AVATAR = '/img/Bohdan.png';
+
 const defaultProfile: MyProfileData = {
   name: 'User',
-  age: 19,
+  age: 0,
   bio: '',
-  avatarUrl: '/img/Bohdan.png',
+  avatarUrl: DEFAULT_AVATAR,
 };
 
 const DEFAULT_COMPATIBILITY = {
-  schedule: 50,
-  cleanliness: 50,
-  noise: 50,
-  social: 50,
+  schedule: 0,
+  cleanliness: 0,
+  noise: 0,
+  social: 0,
 };
+
 
 const PROFILE_SELECT = `
   *,
@@ -125,7 +129,7 @@ const getFriendlyAuthError = (error: any) => {
   }
 
   if (message.includes('password')) {
-    return 'Пароль занадто простий або некоректний. Мінімум 6 символів.';
+    return 'Пароль занадто пройстий або некоректний. Мінімум 6 символів.';
   }
 
   if (message.includes('email')) {
@@ -159,28 +163,45 @@ const withTimeout = async <T,>(
 
 const getSafeProfilePhotos = (profile: any): string[] => {
   const photos =
-    profile.profile_photos
+    (profile.profile_photos
       ?.slice()
       ?.sort((a: any, b: any) => Number(b.is_main) - Number(a.is_main))
       ?.map((photo: any) => photo.photo_url)
-      ?.filter(Boolean) ?? [];
+      ?.filter(Boolean) as string[]) ?? [];
 
-  const fallbackPhoto = profile.avatar_url || '/img/Bohdan.png';
-  const allPhotos = photos.length > 0 ? photos : [fallbackPhoto];
+  // Якщо фото порожні, повертаємо хоча б дефолтну, але краще фільтрувати Boolean
+  return photos.length > 0 ? photos : [];
+};
 
-  return Array.from(new Set(allPhotos));
+const calculateAgeFromDate = (birthDate: string | null) => {
+  if (!birthDate) return 0;
+  const birth = new Date(birthDate);
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  const monthDiff = today.getMonth() - birth.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+    age--;
+  }
+  return age;
 };
 
 const mapProfileToUser = (profile: any): ExtendedUserProfile => {
   const profilePhotos = getSafeProfilePhotos(profile);
   const petPhotoUrl = profile.profile_pet_photos?.[0]?.photo_url || '';
+  
+  const age = profile.age && profile.age > 0 
+    ? profile.age 
+    : (profile.birth_date ? calculateAgeFromDate(profile.birth_date) : 19);
+
+  // Важливо: гарантуємо, що avatarUrl НІКОЛИ не порожній
+  const avatarUrl = profilePhotos[0] || profile.avatar_url || DEFAULT_AVATAR;
 
   return {
     id: profile.id,
     name: profile.name ?? 'New User',
-    age: profile.age ?? 18,
-    avatarUrl: profilePhotos[0] || profile.avatar_url || '/img/Bohdan.png',
-    profilePhotos,
+    age,
+    avatarUrl,
+    profilePhotos: profilePhotos.length > 0 ? profilePhotos : [avatarUrl],
 
     districts: (profile.profile_districts?.map((item: any) => item.district) ?? []) as any,
 
@@ -288,6 +309,21 @@ const loadMatchesAndChats = async (myId: string) => {
   };
 };
 
+export const getAvatarColor = (name: string) => {
+  const colors = [
+    '#3b82f6', '#8b5cf6', '#ec4899', '#ef4444', '#f59e0b', '#10b981', '#14b8a6', '#6366f1'
+  ];
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return colors[Math.abs(hash) % colors.length];
+};
+
+export const getInitials = (name: string) => {
+  return (name || 'U').trim().charAt(0).toUpperCase();
+};
+
 export const appService = {
   async loadAppData(): Promise<AppData> {
     const {
@@ -328,7 +364,7 @@ export const appService = {
           avatarUrl:
             getSafeProfilePhotos(myProfile)[0] ||
             myProfile.avatar_url ||
-            '/img/Bohdan.png',
+            DEFAULT_AVATAR,
         }
       : defaultProfile;
 

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { motion, PanInfo, useMotionValue, useTransform } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { UserProfile } from '../data/types';
+import { getAvatarColor, getInitials, DEFAULT_AVATAR } from '../backend/appService';
 import './SwipeCard.css';
 
 interface ExtendedUserProfile extends UserProfile {
@@ -42,10 +43,10 @@ export const SwipeCard: React.FC<Props> = ({ user, onSwipe, onViewProfile }) => 
       user.avatarUrl,
     ].filter(Boolean);
 
-    return Array.from(new Set(list.length > 0 ? list : ['/img/Bohdan.png']));
+    return Array.from(new Set(list.length > 0 ? list : [DEFAULT_AVATAR]));
   }, [user.profilePhotos, user.avatarUrl]);
 
-  const activePhoto = photos[activePhotoIndex] || '/img/Bohdan.png';
+  const activePhoto = photos[activePhotoIndex] || '';
 
   const showPreviousPhoto = (e: React.MouseEvent) => {
     e.stopPropagation();

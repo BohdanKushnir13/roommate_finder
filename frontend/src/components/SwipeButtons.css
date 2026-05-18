@@ -1,0 +1,192 @@
+.swipe-buttons {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 30px;
+  margin-top: 25px;
+  width: 100%;
+}
+
+.btn-swipe {
+  width: 65px;
+  height: 65px;
+  border-radius: 50%;
+  border: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  background-color: var(--bg-surface);
+  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+}
+
+.btn-swipe .icon {
+  font-size: 28px;
+  font-weight: bold;
+}
+
+.dislike {
+  color: #ef4444;
+  border: 1px solid rgba(214,50,50,0.2);
+}
+.dislike:hover {
+  background-color: #ef4444;
+  color: white;
+  transform: scale(1.1);
+  box-shadow: 0 0 20px rgba(239,68,68,0.4);
+}
+
+.like {
+  color: #10b981;
+  border: 1px solid rgba(16,185,129,0.2);
+}
+.like:hover {
+  background-color: #10b981;
+  color: white;
+  transform: scale(1.1);
+  box-shadow: 0 0 20px rgba(16,185,129,0.4);
+}
+
+.btn-swipe:active { transform: scale(0.9); }
+
+/* Бокові кнопки (чат і мапа) — ховаємо на десктопі */
+.side-btn {
+  display: none;
+}
+
+.chat-btn {
+  color: #60a5fa;
+  border: 1px solid rgba(96,165,250,0.2);
+}
+.chat-btn:hover {
+  background-color: #60a5fa;
+  color: white;
+}
+
+
+
+@media (max-width: 1099px) {
+  .swipe-buttons {
+    position: static !important;
+    margin-top: 16px !important;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    padding: 0 16px;
+  }
+
+  .btn-swipe {
+    width: 58px;
+    height: 58px;
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+
+  /* Показуємо бокові кнопки на мобільному */
+  .side-btn {
+    display: flex;
+    width: 48px;
+    height: 48px;
+  }
+
+  .dislike {
+    width: 58px;
+    height: 58px;
+  }
+
+  .like {
+    width: 58px;
+    height: 58px;
+  }
+}
+
+/* КНОПКА ТРИ КРАПКИ */
+.dots-btn {
+  color: var(--text-secondary);
+}
+
+.dots-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+/* ДЕТАЛІ POPUP */
+.details-popup {
+  position: fixed;
+  bottom: 120px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 40px);
+  max-width: 360px;
+  background: rgba(18, 22, 40, 0.97);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 20px;
+  padding: 20px;
+  z-index: 50;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+}
+
+.details-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.details-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 16px;
+}
+
+.details-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.details-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  font-weight: 600;
+}
+
+.details-badge {
+  display: inline-block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 20px;
+  width: fit-content;
+}
+
+.details-badge.had {
+  background: rgba(99,102,241,0.15);
+  border: 1px solid rgba(99,102,241,0.35);
+  color: #a5b4fc;
+}
+
+.details-badge.new {
+  background: rgba(16,185,129,0.12);
+  border: 1px solid rgba(16,185,129,0.3);
+  color: #6ee7b7;
+}
+
+.details-text {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin: 0;
+}
+/* ── LIGHT THEME ── */
+body.light .swipe-actions-bar { background: transparent; }

@@ -1,0 +1,426 @@
+/* src/styles/welcome.css
+   Import this in App.tsx: import './styles/welcome.css'; */
+
+/* ── Root overlay ──────────────────────────────────────────────── */
+.ws-root {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #080b14;
+  overflow: hidden;
+  padding: 1.5rem;
+}
+
+/* ── Ambient blobs ─────────────────────────────────────────────── */
+.ws-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  pointer-events: none;
+  animation: wsBlobPulse 6s ease-in-out infinite alternate;
+}
+.ws-blob-1 {
+  width: 520px; height: 520px;
+  background: radial-gradient(circle, rgba(99,60,220,0.28) 0%, transparent 70%);
+  top: -140px; left: -140px;
+  animation-delay: 0s;
+}
+.ws-blob-2 {
+  width: 440px; height: 440px;
+  background: radial-gradient(circle, rgba(139,92,246,0.22) 0%, transparent 70%);
+  bottom: -100px; right: -80px;
+  animation-delay: -2s;
+}
+.ws-blob-3 {
+  width: 360px; height: 360px;
+  background: radial-gradient(circle, rgba(56,189,248,0.14) 0%, transparent 70%);
+  top: 40%; left: 55%;
+  animation-delay: -4s;
+}
+@keyframes wsBlobPulse {
+  0%   { transform: scale(1) translate(0, 0); }
+  100% { transform: scale(1.12) translate(20px, -20px); }
+}
+
+/* ── Grid overlay ──────────────────────────────────────────────── */
+.ws-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(139,92,246,0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(139,92,246,0.055) 1px, transparent 1px);
+  background-size: 52px 52px;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, black 0%, transparent 100%);
+}
+
+/* ── Card ──────────────────────────────────────────────────────── */
+.ws-card {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+  background: rgba(12, 16, 28, 0.82);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid rgba(139,92,246,0.22);
+  border-radius: 28px;
+  padding: 2.6rem 2.8rem 2.2rem;
+  text-align: center;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.04) inset,
+    0 32px 80px rgba(0,0,0,0.55),
+    0 0 60px rgba(99,60,220,0.12);
+}
+
+/* ── Logo ──────────────────────────────────────────────────────── */
+.ws-logo {
+  position: relative;
+  width: 72px; height: 72px;
+  margin: 0 auto 1.6rem;
+}
+.ws-logo-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  animation: wsLogoSpin linear infinite;
+}
+.ws-logo-ring-1 {
+  border: 2px solid transparent;
+  border-top-color: rgba(139,92,246,0.7);
+  border-right-color: rgba(139,92,246,0.3);
+  animation-duration: 2.8s;
+}
+.ws-logo-ring-2 {
+  inset: 8px;
+  border: 1.5px solid transparent;
+  border-bottom-color: rgba(56,189,248,0.6);
+  border-left-color: rgba(56,189,248,0.2);
+  animation-duration: 2s;
+  animation-direction: reverse;
+}
+@keyframes wsLogoSpin {
+  to { transform: rotate(360deg); }
+}
+.ws-logo-core {
+  position: absolute;
+  inset: 16px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #7c3aed, #4f46e5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 22px rgba(124,58,237,0.6);
+}
+.ws-logo-core span {
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+/* ── Text ──────────────────────────────────────────────────────── */
+.ws-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(139,92,246,0.75);
+  margin: 0 0 0.65rem;
+}
+.ws-title {
+  font-size: clamp(1.6rem, 4vw, 2rem);
+  font-weight: 700;
+  color: #f1f5f9;
+  margin: 0 0 0.8rem;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+.ws-name {
+  background: linear-gradient(90deg, #a78bfa, #818cf8, #38bdf8);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.ws-subtitle {
+  font-size: 0.925rem;
+  color: rgba(148,163,184,0.85);
+  line-height: 1.65;
+  margin: 0 0 1.6rem;
+  max-width: 360px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ── Stats ─────────────────────────────────────────────────────── */
+.ws-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 0 0 1.5rem;
+}
+.ws-stat {
+  background: rgba(139,92,246,0.1);
+  border: 1px solid rgba(139,92,246,0.2);
+  border-radius: 14px;
+  padding: 0.85rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.ws-stat-icon { font-size: 18px; }
+.ws-stat strong {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #e2e8f0;
+  line-height: 1;
+}
+.ws-stat span {
+  font-size: 0.72rem;
+  color: rgba(148,163,184,0.6);
+  letter-spacing: 0.04em;
+}
+
+/* ── Divider ───────────────────────────────────────────────────── */
+.ws-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(139,92,246,0.3), transparent);
+  transform-origin: left;
+  margin-bottom: 1.4rem;
+}
+
+/* ── Progress ──────────────────────────────────────────────────── */
+.ws-progress-area {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ws-progress-bar-track {
+  position: relative;
+  height: 4px;
+  background: rgba(255,255,255,0.07);
+  border-radius: 99px;
+  overflow: visible;
+}
+.ws-progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #7c3aed, #818cf8, #38bdf8);
+  border-radius: 99px;
+  transition: width 0.03s linear;
+  box-shadow: 0 0 10px rgba(129,140,248,0.6);
+}
+.ws-progress-glow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(129,140,248,0.7) 0%, transparent 70%);
+  pointer-events: none;
+  transition: left 0.03s linear;
+}
+.ws-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ws-step-text {
+  font-size: 0.78rem;
+  color: rgba(148,163,184,0.65);
+  margin: 0;
+  text-align: left;
+  flex: 1;
+}
+.ws-progress-pct {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: rgba(129,140,248,0.8);
+  font-variant-numeric: tabular-nums;
+  margin-left: 12px;
+}
+
+/* ── Footer ────────────────────────────────────────────────────── */
+.ws-footer {
+  position: absolute;
+  bottom: 1.5rem;
+  font-size: 0.72rem;
+  color: rgba(148,163,184,0.4);
+  letter-spacing: 0.04em;
+  margin: 0;
+}
+
+/* ── Responsive ────────────────────────────────────────────────── */
+@media (max-width: 540px) {
+  .ws-card { padding: 2rem 1.5rem 1.8rem; border-radius: 22px; }
+  .ws-title { font-size: 1.5rem; }
+  .ws-stat strong { font-size: 1.1rem; }
+}
+.ws-enter-btn {
+  margin-top: 1.2rem;
+  width: 100%;
+  border: none;
+  border-radius: 16px;
+  padding: 0.9rem 1rem;
+  background: linear-gradient(90deg, #7c3aed, #818cf8, #38bdf8);
+  color: white;
+  font-weight: 800;
+  font-size: 0.92rem;
+  cursor: pointer;
+  box-shadow: 0 12px 28px rgba(99, 102, 241, 0.35);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    filter 0.2s ease;
+}
+
+.ws-enter-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 16px 34px rgba(99, 102, 241, 0.45);
+  filter: brightness(1.06);
+}
+
+.ws-enter-btn:active {
+  transform: translateY(0);
+}
+/* ── Light theme адаптація ─────────────────────────────────────── */
+body.light .ws-root,
+body[data-theme="light"] .ws-root {
+  background: linear-gradient(135deg, #e0f7f4 0%, #f0fdf9 40%, #e8f4fd 100%);
+}
+
+body.light .ws-blob-1,
+body[data-theme="light"] .ws-blob-1 {
+  background: radial-gradient(circle, rgba(20,184,166,0.18) 0%, transparent 70%);
+}
+body.light .ws-blob-2,
+body[data-theme="light"] .ws-blob-2 {
+  background: radial-gradient(circle, rgba(13,148,136,0.14) 0%, transparent 70%);
+}
+body.light .ws-blob-3,
+body[data-theme="light"] .ws-blob-3 {
+  background: radial-gradient(circle, rgba(56,189,248,0.12) 0%, transparent 70%);
+}
+
+body.light .ws-grid,
+body[data-theme="light"] .ws-grid {
+  background-image:
+    linear-gradient(rgba(20,184,166,0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20,184,166,0.07) 1px, transparent 1px);
+}
+
+body.light .ws-card,
+body[data-theme="light"] .ws-card {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(20, 184, 166, 0.22);
+  box-shadow:
+    0 0 0 1px rgba(20,184,166,0.08) inset,
+    0 32px 80px rgba(20,184,166,0.14),
+    0 0 60px rgba(20,184,166,0.08);
+}
+
+body.light .ws-kicker,
+body[data-theme="light"] .ws-kicker {
+  color: #0d9488;
+}
+
+body.light .ws-title,
+body[data-theme="light"] .ws-title {
+  color: #0f172a;
+}
+
+body.light .ws-name,
+body[data-theme="light"] .ws-name {
+  background: linear-gradient(90deg, #0d9488, #14b8a6, #0ea5e9);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+body.light .ws-subtitle,
+body[data-theme="light"] .ws-subtitle {
+  color: rgba(15, 23, 42, 0.6);
+}
+
+body.light .ws-stat,
+body[data-theme="light"] .ws-stat {
+  background: rgba(20, 184, 166, 0.08);
+  border-color: rgba(20, 184, 166, 0.2);
+}
+
+body.light .ws-stat strong,
+body[data-theme="light"] .ws-stat strong {
+  color: #0f172a;
+}
+
+body.light .ws-stat span,
+body[data-theme="light"] .ws-stat span {
+  color: rgba(15, 23, 42, 0.5);
+}
+
+body.light .ws-divider,
+body[data-theme="light"] .ws-divider {
+  background: linear-gradient(90deg, transparent, rgba(20,184,166,0.35), transparent);
+}
+
+body.light .ws-progress-bar-track,
+body[data-theme="light"] .ws-progress-bar-track {
+  background: rgba(20, 184, 166, 0.12);
+}
+
+body.light .ws-progress-bar-fill,
+body[data-theme="light"] .ws-progress-bar-fill {
+  background: linear-gradient(90deg, #0d9488, #14b8a6, #0ea5e9);
+  box-shadow: 0 0 10px rgba(20,184,166,0.5);
+}
+
+body.light .ws-progress-glow,
+body[data-theme="light"] .ws-progress-glow {
+  background: radial-gradient(circle, rgba(20,184,166,0.65) 0%, transparent 70%);
+}
+
+body.light .ws-step-text,
+body[data-theme="light"] .ws-step-text {
+  color: rgba(15, 23, 42, 0.5);
+}
+
+body.light .ws-progress-pct,
+body[data-theme="light"] .ws-progress-pct {
+  color: #0d9488;
+}
+
+body.light .ws-logo-ring-1,
+body[data-theme="light"] .ws-logo-ring-1 {
+  border-top-color: rgba(20,184,166,0.8);
+  border-right-color: rgba(20,184,166,0.3);
+}
+body.light .ws-logo-ring-2,
+body[data-theme="light"] .ws-logo-ring-2 {
+  border-bottom-color: rgba(14,165,233,0.7);
+  border-left-color: rgba(14,165,233,0.25);
+}
+body.light .ws-logo-core,
+body[data-theme="light"] .ws-logo-core {
+  background: linear-gradient(135deg, #0d9488, #14b8a6);
+  box-shadow: 0 0 22px rgba(20,184,166,0.5);
+}
+
+body.light .ws-enter-btn,
+body[data-theme="light"] .ws-enter-btn {
+  background: linear-gradient(90deg, #0d9488, #14b8a6, #0ea5e9);
+  box-shadow: 0 12px 28px rgba(20,184,166,0.32);
+}
+
+body.light .ws-enter-btn:hover,
+body[data-theme="light"] .ws-enter-btn:hover {
+  box-shadow: 0 16px 34px rgba(20,184,166,0.42);
+}
+
+body.light .ws-footer,
+body[data-theme="light"] .ws-footer {
+  color: rgba(15, 23, 42, 0.35);
+}
